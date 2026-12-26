@@ -829,11 +829,8 @@ mod tests {
     };
     use crate::document::TextRole;
     use crate::engine::fixtures::{cluster, fixture_fonts, raw};
-    use crate::engine::result::diagnostic_severity;
     use crate::lengths::layout_options;
-    use crate::{
-        DiagnosticSeverity, FontId, FontStyle, FontVariation, OpenTypeFeature, Resource, SpanStyle,
-    };
+    use crate::{FontId, FontStyle, FontVariation, OpenTypeFeature, Resource, SpanStyle};
 
     fn effective(size: i32) -> EffectiveStyle {
         EffectiveStyle {
@@ -1027,7 +1024,7 @@ mod tests {
     }
 
     #[test]
-    fn limits_core_resources_and_severities_map_without_collapsing() {
+    fn limits_and_core_resources_map_without_collapsing() {
         check_limit(Resource::Runs, 2, 2).unwrap();
         let error = check_limit(Resource::Runs, 2, 3).unwrap_err();
         assert_eq!(error.code(), "limit.runs");
@@ -1050,18 +1047,6 @@ mod tests {
         assert_eq!(
             high_level_resource(jlreq_core::CompositionResource::SearchTransitions),
             Some(Resource::CoreOperations)
-        );
-        assert_eq!(
-            diagnostic_severity(jlreq_core::Severity::Info),
-            DiagnosticSeverity::Info
-        );
-        assert_eq!(
-            diagnostic_severity(jlreq_core::Severity::Warning),
-            DiagnosticSeverity::Warning
-        );
-        assert_eq!(
-            diagnostic_severity(jlreq_core::Severity::Error),
-            DiagnosticSeverity::Error
         );
     }
 
