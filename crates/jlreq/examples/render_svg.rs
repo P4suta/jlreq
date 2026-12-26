@@ -20,8 +20,8 @@ use std::error::Error;
 use std::fmt::{self, Write as _};
 
 use jlreq::{
-    DocumentBuilder, FontLibrary, FontMetrics, FontResource, FontSize, GlyphPlacement,
-    GlyphTransform, LayoutOptions, LineExtent, Point, Rect, TextLayout, WritingMode,
+    CoordinateTransform, DocumentBuilder, FontLibrary, FontMetrics, FontResource, FontSize,
+    GlyphPlacement, LayoutOptions, LineExtent, Point, Rect, TextLayout, WritingMode,
 };
 
 const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
@@ -245,7 +245,7 @@ fn draw_text(svg: &mut String, layout: &TextLayout) -> Result<(), SvgError> {
             let (x, y) = text_origin(layout, glyph);
 
             let mut operations = Vec::new();
-            if glyph.transform() == GlyphTransform::RotateClockwise {
+            if glyph.transform() == CoordinateTransform::RotateClockwise {
                 operations.push(format!("rotate(90 {x} {y})"));
             }
 

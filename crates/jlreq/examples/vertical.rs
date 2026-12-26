@@ -8,7 +8,7 @@ mod arguments;
 
 use std::error::Error;
 
-use jlreq::{FontLibrary, FontSize, GlyphTransform, LayoutOptions, LineExtent, WritingMode};
+use jlreq::{CoordinateTransform, FontLibrary, FontSize, LayoutOptions, LineExtent, WritingMode};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let path = arguments::read()
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     let rotated = vertical
         .glyphs()
-        .filter(|glyph| glyph.transform() == GlyphTransform::RotateClockwise)
+        .filter(|glyph| glyph.transform() == CoordinateTransform::RotateClockwise)
         .count();
     println!("vertical Latin glyphs rotated clockwise: {rotated}");
     for line in vertical.lines() {

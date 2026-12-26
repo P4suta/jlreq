@@ -38,6 +38,14 @@ fn the_facade_keeps_the_transform_and_severity_without_conversion() {
 /// A new value of a closed enum stops this file from compiling until a name covers it.
 #[test]
 fn a_closed_enum_lists_every_value() {
+    for source in [
+        include_str!("../examples/render_svg.rs"),
+        include_str!("../examples/vertical.rs"),
+        include_str!("../src/engine/result/lean_vectors.rs"),
+    ] {
+        assert!(source.contains("CoordinateTransform::"));
+    }
+
     let modes = jlreq::WritingMode::ALL.map(|mode| match mode {
         jlreq::WritingMode::HorizontalTb => "horizontal",
         jlreq::WritingMode::VerticalRl => "vertical",
