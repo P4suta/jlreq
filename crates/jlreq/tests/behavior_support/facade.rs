@@ -11,9 +11,9 @@
 use jlreq::replay::Bundle;
 use jlreq::trace::DocumentTrace;
 use jlreq::{
-    Affinity, Diagnostic, DiagnosticSeverity, DocumentBuilder, FontLibrary, FontResource,
-    FontSlant, FontStyle, FontVariation, GlyphPlacement, GlyphTransform, HitTest, LayoutError,
-    Point, Rect, RegionPlan, TextLayout, TextLine,
+    Affinity, Diagnostic, DocumentBuilder, FontLibrary, FontResource, FontSlant, FontStyle,
+    FontVariation, GlyphPlacement, HitTest, LayoutError, Point, Rect, RegionPlan, TextLayout,
+    TextLine,
 };
 
 use crate::BehaviorError;
@@ -97,24 +97,20 @@ const fn affinity_name(affinity: Affinity) -> &'static str {
     }
 }
 
-/// A glyph transform, by a name that does not move when the variant is renamed.
-const fn glyph_transform_name(transform: GlyphTransform) -> &'static str {
-    match transform {
-        GlyphTransform::Identity => "identity",
-        GlyphTransform::RotateClockwise => "rotate-clockwise",
-        GlyphTransform::TateChuYoko => "tate-chu-yoko",
-        _ => "unknown-transform",
-    }
-}
-
-/// A facade diagnostic's severity, by a name that does not move when the variant is renamed.
-const fn severity_name(severity: DiagnosticSeverity) -> &'static str {
-    match severity {
-        DiagnosticSeverity::Info => "info",
-        DiagnosticSeverity::Warning => "warning",
-        DiagnosticSeverity::Error => "error",
-        _ => "unknown-severity",
-    }
+#[test]
+fn every_shared_result_variant_has_its_own_label() {
+    assert_eq!(
+        jlreq::CoordinateTransform::ALL.map(lock::transform_name),
+        ["identity", "rotate-clockwise", "tate-chu-yoko"]
+    );
+    assert_eq!(
+        jlreq::Severity::ALL.map(lock::severity_name),
+        ["info", "warning", "error"]
+    );
+    assert_eq!(
+        jlreq::TrimSide::ALL.map(lock::trim_side_name),
+        ["before", "after"]
+    );
 }
 
 /// A face's slant, by a name that does not move when the variant is renamed.
@@ -151,7 +147,7 @@ fn variations(record: &mut Record, values: &[FontVariation]) {
 pub(crate) fn diagnostic(record: &mut Record, value: &Diagnostic) {
     record.label("diagnostic");
     record.text(value.code());
-    record.text(severity_name(value.severity()));
+    record.text(lock::severity_name(value.severity()));
     lock::optional_range(record, value.range());
     record.text(value.message());
     record.flag(value.jlreq().is_some());
@@ -245,7 +241,7 @@ fn glyph(record: &mut Record, value: &GlyphPlacement) {
     ] {
         record.signed(i64::from(each));
     }
-    record.text(glyph_transform_name(value.transform()));
+    record.text(lock::transform_name(value.transform()));
     record.text(lock::writing_mode_name(value.writing_mode()));
     record.unsigned(u64::from(value.bidi_level()));
     rect(record, value.cell_bounds());
