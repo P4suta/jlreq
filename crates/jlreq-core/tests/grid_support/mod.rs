@@ -3,7 +3,7 @@
 
 //! Page grids that a test writes as four numbers.
 
-use jlreq_core::{InputError, PageGrid};
+use jlreq_core::{GridCounts, InputError, PageGrid};
 
 /// A page grid from numbers in one fixed order.
 pub(crate) trait GridOfCells: Sized {
@@ -13,6 +13,11 @@ pub(crate) trait GridOfCells: Sized {
 
 impl GridOfCells for PageGrid {
     fn of_cells(em: i32, characters: i32, lines: i32, columns: i32) -> Result<Self, InputError> {
-        Self::new(em, characters, lines, columns)
+        let counts = GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        };
+        Self::new(em, counts)
     }
 }

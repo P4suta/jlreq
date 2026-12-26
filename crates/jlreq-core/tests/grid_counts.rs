@@ -3,27 +3,22 @@
 
 //! The counts of a page grid keep their names.
 
-use jlreq_core::PageGrid;
+use jlreq_core::{GridCounts, PageGrid, WritingMode};
 
-/// The number of arguments that a function takes.
-trait Arguments<Signature> {
-    const COUNT: usize;
-}
-
-impl<F: Fn(A, B) -> R, A, B, R> Arguments<fn(A, B) -> R> for F {
-    const COUNT: usize = 2;
-}
-
-impl<F: Fn(A, B, C, D) -> R, A, B, C, D, R> Arguments<fn(A, B, C, D) -> R> for F {
-    const COUNT: usize = 4;
-}
-
-const fn arguments<Signature, F: Arguments<Signature>>(_: &F) -> usize {
-    F::COUNT
-}
-
-/// A grid takes its character size and one set of named counts.
+/// The names carry each count to its dimension, whatever order the caller writes them in.
 #[test]
-fn a_grid_takes_a_size_and_its_counts() {
-    assert_eq!(arguments(&PageGrid::new), 2);
+fn each_count_reaches_its_own_dimension() {
+    let counts = GridCounts {
+        columns: 2,
+        lines_per_column: 17,
+        characters_per_line: 25,
+    };
+    let grid = PageGrid::new(10, counts).expect("three positive counts");
+    assert_eq!(grid.em(), 10);
+    assert_eq!(grid.characters_per_line(), 25);
+    assert_eq!(grid.lines_per_column(), 17);
+    assert_eq!(grid.columns(), 2);
+    assert_eq!(grid.line_extent().units(), 250);
+    assert_eq!(grid.dimensions(WritingMode::HorizontalTb), (500, 170));
+    assert_eq!(grid.dimensions(WritingMode::VerticalRl), (170, 500));
 }
