@@ -78,19 +78,39 @@ pub struct PagePlan {
     keep_blanks: bool,
 }
 
+/// A placed item and the index that identifies its registration in the page plan.
+///
+/// Every fragment of a table and every line of a note retains the same registration index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Registered<T> {
+    /// Zero-based index in the registration order of the page plan.
+    pub index: usize,
+    /// The placed item.
+    pub item: T,
+}
+
+/// The physical position of an illustration and the rule for placing it near a reference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RelativeIllustration {
+    /// The origin of the illustration on its page.
+    pub position: PagePosition,
+    /// The placement rule for the illustration.
+    pub rule: super::IllustrationPosition,
+}
+
 /// A paragraph and the physical location and measure used for each line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PageLayout {
     pub(crate) layout: Layout,
     pub(crate) max_reserved: BlockExtent,
     pub(crate) first: Option<(WritingMode, PageSlot)>,
-    pub(crate) tables: Vec<(usize, super::TableFragment)>,
-    pub(crate) footnotes: Vec<(usize, FootnotePlacement)>,
-    pub(crate) sidenotes: Vec<(usize, FootnotePlacement)>,
+    pub(crate) tables: Vec<Registered<super::TableFragment>>,
+    pub(crate) footnotes: Vec<Registered<FootnotePlacement>>,
+    pub(crate) sidenotes: Vec<Registered<FootnotePlacement>>,
     pub(crate) positions: Vec<PagePosition>,
     pub(crate) measures: Vec<InlineExtent>,
-    pub(crate) illustrations: Vec<(usize, PagePosition)>,
-    pub(crate) relative: Vec<(usize, PagePosition, super::IllustrationPosition)>,
+    pub(crate) illustrations: Vec<Registered<PagePosition>>,
+    pub(crate) relative: Vec<Registered<RelativeIllustration>>,
 }
 
 impl PageLayout {
@@ -114,20 +134,20 @@ impl PageLayout {
 
     /// Table registration indices and fragments in reading order.
     #[must_use]
-    pub fn tables(&self) -> &[(usize, super::TableFragment)] {
+    pub fn tables(&self) -> &[Registered<super::TableFragment>] {
         &self.tables
     }
 
     /// Sidenote indices and lines for this paragraph in reference order.
     #[must_use]
-    pub fn sidenotes(&self) -> &[(usize, FootnotePlacement)] {
+    pub fn sidenotes(&self) -> &[Registered<FootnotePlacement>] {
         &self.sidenotes
     }
 
     /// Footnote registration indices and placed note lines released by this paragraph.
     /// Both the registration index and the line index within the note start at zero.
     #[must_use]
-    pub fn footnotes(&self) -> &[(usize, FootnotePlacement)] {
+    pub fn footnotes(&self) -> &[Registered<FootnotePlacement>] {
         &self.footnotes
     }
 
@@ -135,14 +155,14 @@ impl PageLayout {
     ///
     /// Each entry gives the zero-based registration index, the position, and the placement rule.
     #[must_use]
-    pub fn relative_illustrations(&self) -> &[(usize, PagePosition, super::IllustrationPosition)] {
+    pub fn relative_illustrations(&self) -> &[Registered<RelativeIllustration>] {
         &self.relative
     }
 
     /// Illustration indices in placement order, paired with their physical origins.
     /// Indices follow registration order and start at zero.
     #[must_use]
-    pub fn illustrations(&self) -> &[(usize, PagePosition)] {
+    pub fn illustrations(&self) -> &[Registered<PagePosition>] {
         &self.illustrations
     }
 }
@@ -410,12 +430,30 @@ impl PagePlan {
         start == last || (empty && !self.keep_blanks)
     }
 
-    /// Set the paragraph line counts preferred before and after a column break.
+    /// Set the preferred number of lines before a column break.
     #[must_use]
-    pub const fn with_minima(mut self, orphan: u16, widow: u16) -> Self {
-        self.orphan = orphan;
-        self.widow = widow;
+    pub const fn with_orphan(mut self, lines: u16) -> Self {
+        self.orphan = lines;
         self
+    }
+
+    /// Set the preferred number of lines after a column break.
+    #[must_use]
+    pub const fn with_widow(mut self, lines: u16) -> Self {
+        self.widow = lines;
+        self
+    }
+
+    /// Preferred number of lines before a column break.
+    #[must_use]
+    pub const fn orphan(&self) -> u16 {
+        self.orphan
+    }
+
+    /// Preferred number of lines after a column break.
+    #[must_use]
+    pub const fn widow(&self) -> u16 {
+        self.widow
     }
 
     /// Limit a half-open run of line slots in a zero-based absolute column.
@@ -492,10 +530,6 @@ impl PagePlan {
         } else {
             0
         }
-    }
-
-    pub(crate) const fn widow(&self) -> u16 {
-        self.widow
     }
 
     pub(crate) fn widow_cost(count: usize) -> Option<u128> {

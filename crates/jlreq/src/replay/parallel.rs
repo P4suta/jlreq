@@ -66,7 +66,9 @@ pub(super) fn read(fields: &Fields<'_, Key>, grid: PageFormat) -> Result<PageFor
             .transpose()
     };
     let line = spacing(Key::ParallelLineGap)?.unwrap_or_else(|| area.line_gap());
-    area = area.with_gaps(line, spacing(Key::ParallelNoteGap)?)?;
+    area = area
+        .with_line_gap(line)?
+        .with_note_gap(spacing(Key::ParallelNoteGap)?.unwrap_or(line))?;
     if let Some(gap) = fields.get(Key::ParallelClearance) {
         area = area.with_clearance(inline_extent(non_negative_units(
             gap,

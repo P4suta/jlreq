@@ -25,7 +25,8 @@ pub struct PageFormat {
     pub(crate) grid: jlreq_core::PageGrid,
     pub(crate) em: Positive26_6,
     pub(crate) measure: Positive26_6,
-    minima: (NonZeroU16, NonZeroU16),
+    orphan: NonZeroU16,
+    widow: NonZeroU16,
 }
 
 impl PageFormat {
@@ -43,7 +44,8 @@ impl PageFormat {
             grid,
             em,
             measure,
-            minima: (NonZeroU16::MIN, NonZeroU16::MIN),
+            orphan: NonZeroU16::MIN,
+            widow: NonZeroU16::MIN,
         }
         .checked()
     }
@@ -54,17 +56,30 @@ impl PageFormat {
         FontSize(self.em)
     }
 
-    /// Prefer at least the given number of paragraph lines before and after each column or page break.
+    /// Prefer at least this many paragraph lines before a column or page break.
     #[must_use]
-    pub const fn with_line_minima(mut self, orphan: NonZeroU16, widow: NonZeroU16) -> Self {
-        self.minima = (orphan, widow);
+    pub const fn with_orphan(mut self, lines: NonZeroU16) -> Self {
+        self.orphan = lines;
         self
     }
 
-    /// The preferred numbers of lines before and after each break, in that order.
+    /// Prefer at least this many paragraph lines after a column or page break.
     #[must_use]
-    pub const fn line_minima(self) -> (NonZeroU16, NonZeroU16) {
-        self.minima
+    pub const fn with_widow(mut self, lines: NonZeroU16) -> Self {
+        self.widow = lines;
+        self
+    }
+
+    /// Preferred minimum number of paragraph lines before a break.
+    #[must_use]
+    pub const fn orphan(self) -> NonZeroU16 {
+        self.orphan
+    }
+
+    /// Preferred minimum number of paragraph lines after a break.
+    #[must_use]
+    pub const fn widow(self) -> NonZeroU16 {
+        self.widow
     }
 
     const fn checked(self) -> Result<Self, LayoutError> {
@@ -78,16 +93,34 @@ impl PageFormat {
         }
     }
 
-    /// Set the space between adjacent lines and between adjacent columns.
+    /// Set the space between adjacent lines and keep the column gap.
     ///
     /// # Errors
     ///
-    /// Gaps must be finite and nonnegative, and the resulting dimensions must fit the coordinate range.
-    pub fn with_gaps(self, line_gap: f32, column_gap: f32) -> Result<Self, LayoutError> {
+    /// The gap must be finite and nonnegative, and the page must fit the coordinate range.
+    pub fn with_line_gap(self, gap: f32) -> Result<Self, LayoutError> {
         self.gaps(
-            block_extent(non_negative(line_gap, OptionKind::LineGap)?),
-            inline_extent(non_negative(column_gap, OptionKind::ColumnGap)?),
+            block_extent(non_negative(gap, OptionKind::LineGap)?),
+            self.grid.column_gap(),
         )
+    }
+
+    /// Set the space between adjacent columns and keep the line gap.
+    ///
+    /// # Errors
+    ///
+    /// The gap must be finite and nonnegative, and the page must fit the coordinate range.
+    pub fn with_column_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        self.gaps(
+            self.grid.line_gap(),
+            inline_extent(non_negative(gap, OptionKind::ColumnGap)?),
+        )
+    }
+
+    /// Space between adjacent lines in physical units.
+    #[must_use]
+    pub fn line_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.grid.line_gap()))
     }
 
     pub(crate) fn gaps(

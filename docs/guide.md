@@ -304,7 +304,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         lines_per_column: 40,
         columns: 2,
     };
-    let format = PageFormat::try_new(FontSize::try_new(8.0)?, counts)?.with_gaps(4.0, 16.0)?;
+    let format = PageFormat::try_new(FontSize::try_new(8.0)?, counts)?
+        .with_line_gap(4.0)?
+        .with_column_gap(16.0)?;
     let area = format.bounds(jlreq::WritingMode::HorizontalTb);
     assert_eq!((area.width(), area.height()), (320.0, 476.0));
 

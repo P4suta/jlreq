@@ -280,10 +280,9 @@ fn write_text(out: &mut String, text: &str) {
 }
 
 fn write_line_minima(out: &mut String, format: PageFormat) {
-    let (orphan, widow) = format.line_minima();
     for (key, count) in [
-        (OptionField::OrphanLines, orphan),
-        (OptionField::WidowLines, widow),
+        (OptionField::OrphanLines, format.orphan()),
+        (OptionField::WidowLines, format.widow()),
     ] {
         if count.get() != 1 {
             field_i32(out, key, i32::from(count.get()));
@@ -1717,10 +1716,10 @@ impl Reader {
                 .get(key)
                 .map_or(Ok(std::num::NonZeroU16::MIN), number)
         };
-        Ok(LayoutOptions::for_pages(grid.with_line_minima(
-            minimum(OptionField::OrphanLines)?,
-            minimum(OptionField::WidowLines)?,
-        )))
+        Ok(LayoutOptions::for_pages(
+            grid.with_orphan(minimum(OptionField::OrphanLines)?)
+                .with_widow(minimum(OptionField::WidowLines)?),
+        ))
     }
 
     fn read_option(&mut self, rest: &str) -> Result<(), LayoutError> {

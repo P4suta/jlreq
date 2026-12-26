@@ -242,11 +242,17 @@ fn parallel_notes_keep_their_own_cell_measure_and_gaps() -> Result<(), FixtureEr
     ensure_eq!(head.reservation(9), Some(inline(123)));
     ensure!(!head.uses_spread());
     ensure!(head.by_spread()?.uses_spread());
-    let compact = head.with_clearance(inline(3))?.with_gaps(block(2), None)?;
+    let narrow = head.with_line_gap(block(2))?;
+    ensure_eq!(narrow.line_gap(), block(2));
+    ensure_eq!(narrow.note_gap(), block(4));
+    let compact = narrow.with_clearance(inline(3))?.with_note_gap(block(2))?;
     ensure_eq!(compact.reservation(9), Some(inline(108)));
     ensure_eq!(compact.line_gap(), block(2));
     ensure_eq!(compact.note_gap(), block(2));
-    let spaced = compact.with_gaps(block(1), Some(block(5)))?;
+    let wider = compact.with_note_gap(block(5))?;
+    ensure_eq!(wider.line_gap(), block(2));
+    ensure_eq!(wider.note_gap(), block(5));
+    let spaced = wider.with_line_gap(block(1))?;
     ensure_eq!(spaced.line_gap(), block(1));
     ensure_eq!(spaced.note_gap(), block(5));
     let foot = ParallelNoteArea::new(ParallelNoteEdge::Foot, 8, 25)?;
@@ -267,6 +273,8 @@ fn parallel_notes_reject_impossible_sizes_without_limiting_short_measures()
 
     let inline = InlineExtent::from_units;
     let one = ParallelNoteArea::new(Right, 2, 1)?;
+    ensure_eq!(one.with_note_gap(block(0))?.line_gap(), block(1));
+    ensure_eq!(one.with_line_gap(block(0))?.note_gap(), block(1));
     ensure_eq!(one.reservation(1), None);
     ensure_eq!(one.reservation(2), None);
     ensure_eq!(one.reservation(3), Some(inline(8)));
@@ -286,8 +294,8 @@ fn parallel_notes_reject_impossible_sizes_without_limiting_short_measures()
         ParallelNoteArea::new(Right, 2, 0),
         ParallelNoteArea::new(Right, 2, i32::MAX),
         one.with_clearance(inline(-1)),
-        one.with_gaps(block(-1), None),
-        one.with_gaps(block(1), Some(block(-1))),
+        one.with_line_gap(block(-1)),
+        one.with_note_gap(block(-1)),
     ] {
         ensure_eq!(
             refused(invalid, "parallel note area")?.code(),

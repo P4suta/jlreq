@@ -168,7 +168,7 @@ fn a_body_split_after_carry_prices_the_existing_prefix_once() {
     let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("grid");
     let lines: usize = kani::any();
     let minimum: u16 = kani::any();
-    let plan = PagePlan::new(grid).with_minima(minimum, 1);
+    let plan = PagePlan::new(grid).with_orphan(minimum).with_widow(1);
     let used: i32 = kani::any();
     kani::assume((0..=3).contains(&used));
     let state = State {

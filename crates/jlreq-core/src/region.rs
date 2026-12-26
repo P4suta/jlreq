@@ -20,7 +20,8 @@ mod page_plan;
 
 pub(crate) use page_plan::{BodyFold, LineSpace, NoteRow, PageSlot, Reservation, SpanColumns};
 pub use page_plan::{
-    Endnote, IllustrationSide, InlineHeading, PageError, PageLayout, PagePlan, WrappedIllustration,
+    Endnote, IllustrationSide, InlineHeading, PageError, PageLayout, PagePlan, Registered,
+    RelativeIllustration, WrappedIllustration,
 };
 
 pub use grid::{

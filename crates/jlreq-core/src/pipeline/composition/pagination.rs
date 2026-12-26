@@ -16,7 +16,7 @@ use crate::paragraph::{Paragraph, Widow};
 use crate::region::{
     BlockHeading, BodyFold, Endnote, HeadingStart, Illustration, IllustrationPosition,
     InlineHeading, LineSpace, NoteRow, PageError, PageLayout, PagePlan, PagePosition, PageSlot,
-    Reservation, SpanColumns, SpanningHeading,
+    Registered, RelativeIllustration, Reservation, SpanColumns, SpanningHeading,
 };
 use crate::style::Style;
 use crate::trace::{SearchCost, Trace};
@@ -102,6 +102,16 @@ struct Advance {
 }
 
 impl Step {
+    fn move_objects_to(&mut self, page: &mut PageLayout) {
+        for (index, item) in self.tables.drain(..) {
+            page.tables.push(Registered { index, item });
+        }
+        for (index, position, rule) in self.pictures.drain(..) {
+            let item = RelativeIllustration { position, rule };
+            page.relative.push(Registered { index, item });
+        }
+    }
+
     fn short_widow(&self, paragraph: &Paragraph) -> bool {
         self.line.is_last
             && widow_penalty(
@@ -1297,21 +1307,20 @@ impl Composer {
         let mode = work.paragraph.writing_mode;
         let endnote = work.plan.endnote(work.index);
         let mut rows = Vec::new();
-        for step in steps {
+        for mut step in steps {
             result.first.get_or_insert((mode, step.at));
             work.paragraph.line_extent = step.measure;
             let position = work
                 .plan
                 .position(step.at, mode, step.inset)
                 .ok_or(PageError::NoPlacement)?;
-            result.tables.extend(step.tables);
-            result.relative.extend(step.pictures);
+            step.move_objects_to(&mut result);
             for band in step.released {
-                let picture = work
+                let (index, item) = work
                     .plan
                     .picture(step.at, mode, band)
                     .ok_or(PageError::NoPlacement)?;
-                result.illustrations.push(picture);
+                result.illustrations.push(Registered { index, item });
             }
             let origin = super::line_origin(mode, cursor);
             let (line, occupied, depth) =

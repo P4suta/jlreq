@@ -227,13 +227,13 @@ fn page_minima_preserve_order_and_dimensions() {
     let first: NonZeroU16 = kani::any();
     let last: NonZeroU16 = kani::any();
     let page = super::PageFormat::try_new(size(1024), counts(4, 3, 2)).expect("page grid");
-    let configured = page.with_line_minima(first, last);
-    let (orphan, widow) = configured.line_minima();
+    let configured = page.with_orphan(first).with_widow(last);
     kani::assert(
-        page.line_minima() == (NonZeroU16::MIN, NonZeroU16::MIN)
+        page.orphan() == NonZeroU16::MIN
+            && page.widow() == NonZeroU16::MIN
             && configured.grid == page.grid
-            && orphan == first
-            && widow == last,
+            && configured.orphan() == first
+            && configured.widow() == last,
         "jlreq-law-assertion:line-minima-preserve-the-grid-and-field-order",
     );
     kani::cover!(

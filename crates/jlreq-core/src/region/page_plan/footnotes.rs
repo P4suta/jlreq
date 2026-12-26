@@ -4,7 +4,7 @@
 
 //! Carry whole note lines while the page search still has a choice of body breaks.
 
-use super::{PageError, PageLayout, PagePlan, PageSlot, SpanColumns};
+use super::{PageError, PageLayout, PagePlan, PageSlot, Registered, SpanColumns};
 use crate::axis::{BlockExtent, InlineExtent, block_extent};
 use crate::model::{InputError, InputErrorCode, ShapedText, WritingMode};
 use crate::region::{FootnoteLine, FootnotePlacement};
@@ -428,14 +428,14 @@ impl PagePlan {
                 } else {
                     &mut page.footnotes
                 };
-                notes.push((
-                    source.id,
-                    FootnotePlacement::Note {
+                notes.push(Registered {
+                    index: source.id,
+                    item: FootnotePlacement::Note {
                         index: address.row,
                         position,
                         rule,
                     },
-                ));
+                });
             }
         }
         Some(())

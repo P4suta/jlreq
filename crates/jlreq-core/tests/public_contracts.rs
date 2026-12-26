@@ -179,6 +179,29 @@ fn notes_distinguish_default_spacing_from_requested_lengths() {
 }
 
 #[test]
+fn page_plan_keeps_the_two_sides_of_a_column_break_independent() {
+    let grid = PageGrid::of_cells(8, 10, 8, 1).unwrap();
+    let orphan = PagePlan::new(grid).with_orphan(3);
+    assert_eq!(orphan.orphan(), 3);
+    assert_eq!(orphan.widow(), 1);
+    let widow = PagePlan::new(grid).with_widow(2);
+    assert_eq!(widow.orphan(), 1);
+    assert_eq!(widow.widow(), 2);
+    let both = widow.with_orphan(3);
+    assert_eq!(both.orphan(), 3);
+    assert_eq!(both.widow(), 2);
+    let zero = both.with_orphan(0).with_widow(0);
+    assert_eq!(zero.orphan(), 0);
+    assert_eq!(zero.widow(), 0);
+    let first = zero.with_orphan(u16::MAX);
+    assert_eq!(first.orphan(), u16::MAX);
+    assert_eq!(first.widow(), 0);
+    let last = first.with_orphan(0).with_widow(u16::MAX);
+    assert_eq!(last.orphan(), 0);
+    assert_eq!(last.widow(), u16::MAX);
+}
+
+#[test]
 fn suppressing_one_page_label_leaves_the_other_in_place() {
     let grid = PageGrid::of_cells(8, 10, 8, 1).unwrap();
     let size = Size::square(4).unwrap();
@@ -215,6 +238,26 @@ fn suppressing_one_page_label_leaves_the_other_in_place() {
         placed.as_slice(),
         [FootnotePlacement::Body { index: 0, .. }]
     ));
+}
+
+#[test]
+fn page_objects_name_both_the_registration_and_the_placement() {
+    use core::any::TypeId;
+    use jlreq_core::{PageLayout, PagePosition, Registered, RelativeIllustration, TableFragment};
+
+    fn element<T: 'static>(_: fn(&PageLayout) -> &[T]) -> TypeId {
+        TypeId::of::<T>()
+    }
+
+    let note = TypeId::of::<Registered<FootnotePlacement>>();
+    let table = TypeId::of::<Registered<TableFragment>>();
+    let picture = TypeId::of::<Registered<PagePosition>>();
+    let relative = TypeId::of::<Registered<RelativeIllustration>>();
+    assert_eq!(element(PageLayout::tables), table);
+    assert_eq!(element(PageLayout::footnotes), note);
+    assert_eq!(element(PageLayout::sidenotes), note);
+    assert_eq!(element(PageLayout::illustrations), picture);
+    assert_eq!(element(PageLayout::relative_illustrations), relative);
 }
 
 #[test]

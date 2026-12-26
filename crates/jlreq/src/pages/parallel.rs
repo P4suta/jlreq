@@ -5,7 +5,10 @@
 //! Set parallel notes in the same physical units as the body text.
 
 use super::PageFormat;
-use crate::units::{Positive26_6, block_extent, inline_extent, non_negative, raw_inline_extent};
+use crate::units::{
+    Positive26_6, block_extent, inline_extent, non_negative, raw_block_extent, raw_inline_extent,
+    to_f32,
+};
 use crate::{FontSize, LayoutError, OptionKind, ParallelNoteEdge, WritingMode};
 
 /// A band for vertical headnotes or footnotes, or for horizontal sidenotes.
@@ -41,19 +44,50 @@ impl ParallelNoteArea {
         Some(Self { font_size, core })
     }
 
-    /// Set the line gap and the optional gap between notes.
+    /// Set the space between lines in each note and keep the gap between notes.
     ///
     /// # Errors
     ///
-    /// Both gaps must be finite, nonnegative and representable.
-    pub fn with_gaps(self, line: f32, between: Option<f32>) -> Result<Self, LayoutError> {
-        let gap = |n| non_negative(n, OptionKind::LineGap).map(block_extent);
+    /// The gap must be finite, nonnegative and representable.
+    pub fn with_line_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        let units = non_negative(gap, OptionKind::LineGap)?;
         Ok(Self {
-            core: self
-                .core
-                .with_gaps(gap(line)?, between.map(gap).transpose()?)?,
+            core: self.core.with_line_gap(block_extent(units))?,
             ..self
         })
+    }
+
+    /// Set the space between notes and keep the line gap.
+    ///
+    /// # Errors
+    ///
+    /// The gap must be finite, nonnegative and representable.
+    pub fn with_note_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        let units = non_negative(gap, OptionKind::LineGap)?;
+        Ok(Self {
+            core: self.core.with_note_gap(block_extent(units))?,
+            ..self
+        })
+    }
+
+    /// Space between lines in each note.
+    #[must_use]
+    pub fn line_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.core.line_gap()))
+    }
+
+    /// Space between consecutive notes.
+    #[must_use]
+    pub fn note_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.core.note_gap()))
+    }
+
+    /// Distance to the main text, or `None` for the default of two body ems.
+    #[must_use]
+    pub fn clearance(self) -> Option<f32> {
+        self.core
+            .clearance()
+            .map(|gap| to_f32(raw_inline_extent(gap)))
     }
 
     /// Set the distance between parallel notes and the main text.

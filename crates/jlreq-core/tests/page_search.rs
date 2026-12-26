@@ -123,7 +123,7 @@ fn measured_plan(
     grid: PageGrid,
     widths: [InlineExtent; 3],
 ) -> Result<PagePlan, jlreq_core::InputError> {
-    let mut plan = PagePlan::new(grid).with_minima(2, 2);
+    let mut plan = PagePlan::new(grid).with_orphan(2).with_widow(2);
     for (slot, measure) in [0..1, 1..2, 2..3].into_iter().zip(widths) {
         plan = plan.with_measure(0, slot, measure)?;
     }

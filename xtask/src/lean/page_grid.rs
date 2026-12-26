@@ -105,7 +105,6 @@ pub(super) fn check(tree: &Tree) -> Result<(), Error> {
     tree.primitives(required(tree, REGION)?, REGION_BREAKS)?;
     tree.primitives(required(tree, DOCUMENT)?, TABLE_ROW)?;
     tree.primitives(required(tree, PLAN)?, LINE_PLAN)?;
-    tree.primitives(required(tree, PLAN)?, BREAK_COST)?;
     tree.primitives(required(tree, PLAN)?, CLOSING)?;
     tree.primitives(required(tree, PLAN)?, BLANK_LINES)?;
     tree.primitives(required(tree, ELEMENTS)?, COLUMN)?;
@@ -611,7 +610,10 @@ const AREA_OPTIONS: &str = r#"impl LayoutOptions {
 }"#;
 
 const AREA_FORMAT: &str = r"use super::PageFormat;
-use crate::units::{Positive26_6, block_extent, inline_extent, non_negative, raw_inline_extent};
+use crate::units::{
+    Positive26_6, block_extent, inline_extent, non_negative, raw_block_extent, raw_inline_extent,
+    to_f32,
+};
 use crate::{FontSize, LayoutError, OptionKind, ParallelNoteEdge, WritingMode};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -637,14 +639,37 @@ impl ParallelNoteArea {
         Some(Self { font_size, core })
     }
 
-    pub fn with_gaps(self, line: f32, between: Option<f32>) -> Result<Self, LayoutError> {
-        let gap = |n| non_negative(n, OptionKind::LineGap).map(block_extent);
+    pub fn with_line_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        let units = non_negative(gap, OptionKind::LineGap)?;
         Ok(Self {
-            core: self
-                .core
-                .with_gaps(gap(line)?, between.map(gap).transpose()?)?,
+            core: self.core.with_line_gap(block_extent(units))?,
             ..self
         })
+    }
+
+    pub fn with_note_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        let units = non_negative(gap, OptionKind::LineGap)?;
+        Ok(Self {
+            core: self.core.with_note_gap(block_extent(units))?,
+            ..self
+        })
+    }
+
+    #[must_use]
+    pub fn line_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.core.line_gap()))
+    }
+
+    #[must_use]
+    pub fn note_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.core.note_gap()))
+    }
+
+    #[must_use]
+    pub fn clearance(self) -> Option<f32> {
+        self.core
+            .clearance()
+            .map(|gap| to_f32(raw_inline_extent(gap)))
     }
 
     pub fn with_clearance(self, distance: f32) -> Result<Self, LayoutError> {
@@ -759,7 +784,9 @@ pub(super) fn read(fields: &Fields<'_, Key>, grid: PageFormat) -> Result<PageFor
             .transpose()
     };
     let line = spacing(Key::ParallelLineGap)?.unwrap_or_else(|| area.line_gap());
-    area = area.with_gaps(line, spacing(Key::ParallelNoteGap)?)?;
+    area = area
+        .with_line_gap(line)?
+        .with_note_gap(spacing(Key::ParallelNoteGap)?.unwrap_or(line))?;
     if let Some(gap) = fields.get(Key::ParallelClearance) {
         area = area.with_clearance(inline_extent(non_negative_units(
             gap,
@@ -801,6 +828,17 @@ const AREA_RECORD: &str = r#"named!(OptionField {
     RubyBlock => "ruby-block",
     Language => "language",
 });
+
+fn write_line_minima(out: &mut String, format: PageFormat) {
+    for (key, count) in [
+        (OptionField::OrphanLines, format.orphan()),
+        (OptionField::WidowLines, format.widow()),
+    ] {
+        if count.get() != 1 {
+            field_i32(out, key, i32::from(count.get()));
+        }
+    }
+}
 
 fn write_options(out: &mut String, options: &LayoutOptions) {
     out.push_str(RecordKind::Option.name());
@@ -938,10 +976,10 @@ impl Reader {
                 .get(key)
                 .map_or(Ok(std::num::NonZeroU16::MIN), number)
         };
-        Ok(LayoutOptions::for_pages(grid.with_line_minima(
-            minimum(OptionField::OrphanLines)?,
-            minimum(OptionField::WidowLines)?,
-        )))
+        Ok(LayoutOptions::for_pages(
+            grid.with_orphan(minimum(OptionField::OrphanLines)?)
+                .with_widow(minimum(OptionField::WidowLines)?),
+        ))
     }
 
     fn read_option(&mut self, rest: &str) -> Result<(), LayoutError> {
@@ -1205,20 +1243,20 @@ impl ParallelNoteArea {
         })
     }
 
-    pub fn with_gaps(
-        self,
-        line_gap: BlockExtent,
-        note_gap: Option<BlockExtent>,
-    ) -> Result<Self, InputError> {
-        let note_gap = note_gap.unwrap_or(line_gap);
-        if line_gap.is_negative() || note_gap.is_negative() {
+    pub const fn with_line_gap(mut self, gap: BlockExtent) -> Result<Self, InputError> {
+        if gap.is_negative() {
             return Err(invalid_area());
         }
-        Ok(Self {
-            line_gap,
-            note_gap,
-            ..self
-        })
+        self.line_gap = gap;
+        Ok(self)
+    }
+
+    pub const fn with_note_gap(mut self, gap: BlockExtent) -> Result<Self, InputError> {
+        if gap.is_negative() {
+            return Err(invalid_area());
+        }
+        self.note_gap = gap;
+        Ok(self)
     }
 
     pub const fn with_clearance(mut self, clearance: InlineExtent) -> Result<Self, InputError> {
@@ -3232,13 +3270,18 @@ impl PlacedIllustration {
             });
         let mut placed = vec![None; images.len()];
         for result in results {
-            for &(index, position) in result.illustrations() {
-                let &(id, pic) = wrapped.get(index)?;
-                *placed.get_mut(id)? = Some(Self::place(pic, position, mode, None));
+            for image in result.illustrations() {
+                let &(id, pic) = wrapped.get(image.index)?;
+                *placed.get_mut(id)? = Some(Self::place(pic, image.item, mode, None));
             }
-            for &(index, position, kind) in result.relative_illustrations() {
-                let &(id, pic) = relative.get(index)?;
-                *placed.get_mut(id)? = Some(Self::place(pic, position, mode, Some(kind)));
+            for image in result.relative_illustrations() {
+                let &(id, pic) = relative.get(image.index)?;
+                *placed.get_mut(id)? = Some(Self::place(
+                    pic,
+                    image.item.position,
+                    mode,
+                    Some(image.item.rule),
+                ));
             }
         }
         let mut ordered = placed.into_iter().collect::<Option<Vec<_>>>()?;
@@ -3318,9 +3361,9 @@ impl LayoutEngine {
             .parallel_area()
             .map(|area| footnotes::parallel::options(options, area))
             .transpose()?;
-        let (orphan, widow) = format.line_minima();
         let mut pages = jlreq_core::PagePlan::new(format.grid)
-            .with_minima(orphan.get(), widow.get())
+            .with_orphan(format.orphan().get())
+            .with_widow(format.widow().get())
             .with_blank_lines();
         for (index, segment) in segments.iter().enumerate() {
             let block = state.document.block_at(segment.content.start);
@@ -3462,6 +3505,19 @@ impl LayoutState<'_> {
             || completed != self.document.tables.len()
         {
             return Err(incomplete_page());
+        }
+        Ok(())
+    }
+    fn record_objects(&mut self, result: &jlreq_core::PageLayout) -> Result<(), LayoutError> {
+        let mode = self.options.writing_mode;
+        for fragment in result.tables() {
+            let table = self
+                .document
+                .tables
+                .get(fragment.index)
+                .ok_or_else(incomplete_page)?;
+            crate::TableFragment::record(&mut self.tables, table, &fragment.item, mode)
+                .ok_or_else(incomplete_page)?;
         }
         Ok(())
     }
@@ -3782,24 +3838,24 @@ impl Rows {
                 source,
             });
         }
-        for &(id, placement) in layout.footnotes().iter().chain(layout.sidenotes()) {
+        for note in layout.footnotes().iter().chain(layout.sidenotes()) {
             let FootnotePlacement::Note {
                 index,
                 position,
                 rule,
-            } = placement
+            } = note.item
             else {
                 return Err(incomplete_page());
             };
             let line = notes
-                .get_mut(id)
+                .get_mut(note.index)
                 .and_then(|item| item.lines.get_mut(index))
                 .and_then(Option::take)
                 .ok_or_else(incomplete_page)?;
             self.0.push(Row {
                 line,
                 position,
-                source: Source::Margin(id, rule),
+                source: Source::Margin(note.index, rule),
             });
         }
         Ok(())
@@ -6495,14 +6551,14 @@ impl PagePlan {
                 } else {
                     &mut page.footnotes
                 };
-                notes.push((
-                    source.id,
-                    FootnotePlacement::Note {
+                notes.push(Registered {
+                    index: source.id,
+                    item: FootnotePlacement::Note {
                         index: address.row,
                         position,
                         rule,
                     },
-                ));
+                });
             }
         }
         Some(())
@@ -6668,51 +6724,6 @@ fn lowest_start(lines: &[FlowLine], end: usize) -> usize {
         .take(end)
         .rposition(FlowLine::starts_region)
         .unwrap_or_default()
-}
-";
-
-const BREAK_COST: &str = r"
-impl PagePlan {
-    #[must_use]
-    pub const fn with_minima(mut self, orphan: u16, widow: u16) -> Self {
-        self.orphan = orphan;
-        self.widow = widow;
-        self
-    }
-
-    pub(crate) fn break_cost(
-        &self,
-        at: PageSlot,
-        lines: usize,
-        remaining: Option<BlockExtent>,
-    ) -> Option<u128> {
-        let occupied = self.occupied(at)?;
-        let slack = slack_demerits(
-            ExactBlockExtent::from_extent(self.available(at, remaining)?),
-            ExactBlockExtent::from_extent(occupied),
-            false,
-        );
-        slack.checked_add(self.orphan_cost(lines))
-    }
-
-    pub(crate) fn orphan_cost(&self, lines: usize) -> u128 {
-        if lines != 0 && lines < usize::from(self.orphan) {
-            BREAK_PENALTY
-        } else {
-            0
-        }
-    }
-
-    pub(crate) const fn widow(&self) -> u16 {
-        self.widow
-    }
-
-    pub(crate) fn widow_cost(count: usize) -> Option<u128> {
-        let Ok(n) = u128::try_from(count) else {
-            return None;
-        };
-        n.checked_mul(BREAK_PENALTY)
-    }
 }
 ";
 
@@ -6899,7 +6910,7 @@ impl<'a> Contents<'a> {
                 offsets.push(i);
             }
         }
-        for &(source, item) in results
+        for note in results
             .iter()
             .flat_map(|layout| layout.footnotes().iter().chain(layout.sidenotes()))
         {
@@ -6907,12 +6918,12 @@ impl<'a> Contents<'a> {
                 index,
                 position,
                 rule,
-            } = item
+            } = note.item
             else {
                 return Err("missing placed note".into());
             };
             let global = offsets
-                .get(source)
+                .get(note.index)
                 .and_then(|i| i.checked_add(index))
                 .ok_or("invalid footnote index")?;
             if global != parts.len() {
@@ -7424,11 +7435,12 @@ fn first_oversize_illustration<'a>(grid: PageGrid, figures: &[FigureInput<'a>]) 
 }
 
 pub(super) fn paginate(input: &DocumentInput<'_>, geometry: &Value) -> Result<Value, RunError> {
-    let (grid, _, minima) = input.grid.ok_or("missing page grid")?;
+    let (grid, _, (orphan, widow)) = input.grid.ok_or("missing page grid")?;
     if let Some(id) = first_oversize_illustration(grid, &input.figures) {
         return Ok(refusal(id, "layout.illustration-does-not-fit", 0..0));
     }
-    let mut plan = jlreq_core::PagePlan::new(grid).with_minima(minima.0, minima.1);
+    let base = jlreq_core::PagePlan::new(grid);
+    let mut plan = base.with_orphan(orphan).with_widow(widow);
     let mut paragraphs = Vec::new();
     let mut indexes = BTreeMap::new();
     for (index, block) in input.blocks.iter().enumerate() {
@@ -7615,12 +7627,17 @@ impl PageRows {
         Ok(())
     }
 
-    fn table(&mut self, table: &TableInput<'_>, group: &[(usize, jlreq_core::TableFragment)]) {
+    fn table(
+        &mut self,
+        table: &TableInput<'_>,
+        group: &[jlreq_core::Registered<jlreq_core::TableFragment>],
+    ) {
         let mut previous = None;
         let mut parts = group.iter().peekable();
-        while let Some((_, part)) = parts.next() {
+        while let Some(entry) = parts.next() {
+            let part = &entry.item;
             let current = part.position();
-            let next = parts.peek().map(|(_, later)| later.position());
+            let next = parts.peek().map(|later| later.item.position());
             self.rows.push(fragment_row(
                 table,
                 part,
@@ -7685,24 +7702,27 @@ impl PageRows {
             .ok_or("missing line")?;
         let mut figures = result.illustrations().iter().peekable();
         let mut plates = result.relative_illustrations().iter().peekable();
-        let mut tables = result.tables().chunk_by(|a, b| a.0 == b.0).peekable();
+        let mut tables = result
+            .tables()
+            .chunk_by(|a, b| a.index == b.index)
+            .peekable();
         for (n, ((line, body), (position, measure))) in lines
             .iter()
             .zip(result.layout().lines())
             .zip(result.positions().iter().zip(result.measures()))
             .enumerate()
         {
-            while let Some((row, at)) = take_row(&mut figures, |&(index, at)| {
+            while let Some((row, at)) = take_row(&mut figures, |image| {
                 let (anchor, item, wrap) = self
                     .wrapped
-                    .get(index)
+                    .get(image.index)
                     .and_then(|i| input.figures.get(*i))
                     .ok_or("missing illustration")?;
                 if anchor.target != id || !body.range().contains(&anchor.byte) {
                     return Ok(None);
                 }
                 let (side, _) = wrap.as_ref().ok_or("missing side")?;
-                Ok(Some((illustration(anchor, item.size(), side), at)))
+                Ok(Some((illustration(anchor, item.size(), side), image.item)))
             })? {
                 self.record_figure(row, at)?;
             }
@@ -7712,21 +7732,24 @@ impl PageRows {
             if block.heading.is_some() && n.checked_add(1) != Some(lines.len()) {
                 continue;
             }
-            while let Some((row, at)) = take_row(&mut plates, |&(index, at, kind)| {
+            while let Some((row, at)) = take_row(&mut plates, |image| {
                 let pic = self
                     .relative
-                    .get(index)
+                    .get(image.index)
                     .and_then(|i| input.figures.get(*i))
                     .ok_or("missing picture")?;
                 if pic.0.target != id || pic.0.byte >= body.range().end {
                     return Ok(None);
                 }
-                Ok(Some((figure_row(pic, kind)?, at)))
+                Ok(Some((
+                    figure_row(pic, image.item.rule)?,
+                    image.item.position,
+                )))
             })? {
                 self.record_figure(row, at)?;
             }
             while let Some((table, parts)) = take_row(&mut tables, |group| {
-                let &(index, _) = group.first().ok_or("missing table part")?;
+                let index = group.first().ok_or("missing table part")?.index;
                 let table = input.tables.get(index).ok_or("missing table")?;
                 if table.mark.target != id || !body.range().contains(&table.mark.byte) {
                     return Ok(None);
@@ -7837,6 +7860,28 @@ impl PagePlan {
         at.used < self.grid.lines_per_column()
     }
 
+    #[must_use]
+    pub const fn with_orphan(mut self, lines: u16) -> Self {
+        self.orphan = lines;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_widow(mut self, lines: u16) -> Self {
+        self.widow = lines;
+        self
+    }
+
+    #[must_use]
+    pub const fn orphan(&self) -> u16 {
+        self.orphan
+    }
+
+    #[must_use]
+    pub const fn widow(&self) -> u16 {
+        self.widow
+    }
+
     pub(crate) fn break_cost(
         &self,
         at: PageSlot,
@@ -7858,10 +7903,6 @@ impl PagePlan {
         } else {
             0
         }
-    }
-
-    pub(crate) const fn widow(&self) -> u16 {
-        self.widow
     }
 
     pub(crate) fn widow_cost(count: usize) -> Option<u128> {

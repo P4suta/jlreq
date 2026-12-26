@@ -2448,13 +2448,13 @@ mod tests {
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
-            "wrapped.get(index)?",
-            "relative.get(index)?",
+            "wrapped.get(image.index)?",
+            "relative.get(image.index)?",
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
-            "relative.get(index)?",
-            "wrapped.get(index)?",
+            "relative.get(image.index)?",
+            "wrapped.get(image.index)?",
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
@@ -2473,8 +2473,8 @@ mod tests {
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
-            "mode, Some(kind)",
-            "mode, None",
+            "Some(image.item.rule)",
+            "None",
         ),
         (
             "crates/jlreq/src/engine/layout.rs",
@@ -2913,12 +2913,12 @@ mod tests {
         ),
         (
             "crates/jlreq-conformance/src/footnotes.rs",
-            "while let Some((_, part)) = parts.next()",
-            "if let Some((_, part)) = parts.next()",
+            "while let Some(entry) = parts.next()",
+            "if let Some(entry) = parts.next()",
         ),
         (
             "crates/jlreq-conformance/src/footnotes.rs",
-            "let next = parts.peek().map(|(_, later)| later.position());",
+            "let next = parts.peek().map(|later| later.item.position());",
             "let next = None;",
         ),
         (
@@ -3128,13 +3128,13 @@ mod tests {
         ),
         (
             "crates/jlreq-core/src/region/page_plan.rs",
-            "self.orphan = orphan;",
-            "self.orphan = widow;",
+            "self.orphan = lines;",
+            "self.widow = lines;",
         ),
         (
             "crates/jlreq-core/src/region/page_plan.rs",
-            "self.widow = widow;",
-            "self.widow = orphan;",
+            "self.widow = lines;",
+            "self.orphan = lines;",
         ),
         (
             "crates/jlreq-core/src/region/page_plan.rs",
@@ -3894,6 +3894,15 @@ mod tests {
     #[test]
     fn page_grid_rejects_early_or_skipped_boundaries() {
         grid_rejects(BOUNDARY_REWRITES);
+        let notes = "crates/jlreq/src/engine/layout/footnotes.rs";
+        grid_rejects(&[
+            (notes, ".get_mut(note.index)", ".get_mut(0)"),
+            (
+                notes,
+                "Source::Margin(note.index, rule)",
+                "Source::Margin(0, rule)",
+            ),
+        ]);
     }
 
     #[test]
@@ -4159,7 +4168,9 @@ mod tests {
             "edge.state.booked.is_some() && work.plan.has_table(&range)",
             "edge.state.booked.is_none() && work.plan.has_table(&range)",
         ),
-        ("result.relative.extend(step.pictures);", ""),
+        ("page.relative.push(Registered { index, item });", ""),
+        ("step.move_objects_to(&mut result);", ""),
+        ("result.illustrations.push(Registered { index, item });", ""),
         (
             "failed_table: Option<(usize, usize, usize)>,",
             "failed_table: Option<(usize, usize, u32)>,",
@@ -4203,7 +4214,10 @@ mod tests {
             "tables.after.ordinal != edge.step.at.ordinal",
             "tables.after.ordinal == edge.step.at.ordinal",
         ),
-        ("result.tables.extend(step.tables);", "drop(step.tables);"),
+        (
+            "page.tables.push(Registered { index, item });",
+            "drop(item);",
+        ),
         ("edge.state.at = tables.after;", "edge.state.at = occupied;"),
         (
             "edge.state.remaining = tables.remaining;",
@@ -4380,7 +4394,8 @@ mod tests {
         let list = entries(tree.text(super::CATALOGUE).expect("catalogue"), &mut errors);
         let file = "crates/jlreq-core/src/pipeline/composition/pagination.rs";
         assert!(errors.is_empty(), "{errors:?}");
-        super::search::check(&tree, &list).expect("production search");
+        let accepted = super::search::check(&tree, &list).map_err(|error| error.to_string());
+        assert_eq!(accepted, Ok(()), "production search");
         let original = tree.text(file).expect("paginated search").to_owned();
         for &(before, after) in SEQUENCE_REWRITES {
             assert_eq!(original.matches(before).count(), 1, "{before}");
@@ -11119,6 +11134,69 @@ mod tests {
     }
 
     #[test]
+    fn the_facade_uses_each_registration_to_recover_the_page_source() {
+        let layout = "crates/jlreq/src/engine/layout.rs";
+        let images = "crates/jlreq/src/document/illustrations.rs";
+        grid_rejects(&[
+            (layout, ".get(fragment.index)", ".get(0)"),
+            (images, "wrapped.get(image.index)?", "wrapped.get(0)?"),
+            (images, "relative.get(image.index)?", "relative.get(0)?"),
+        ]);
+    }
+
+    #[test]
+    fn wire_rows_preserve_the_registration_and_placement_of_each_item() {
+        let wire = "crates/jlreq-conformance/src/footnotes.rs";
+        grid_rejects(&[
+            (wire, ".get(note.index)", ".get(0)"),
+            (wire, "a.index == b.index", "a.index != b.index"),
+            (wire, "later.item.position()", "part.position()"),
+            (
+                wire,
+                "image.item.rule)?",
+                "jlreq_core::IllustrationPosition::ColumnFoot)?",
+            ),
+            (wire, "image.item.position,", "*position,"),
+        ]);
+    }
+
+    #[test]
+    fn page_inputs_keep_the_name_of_each_count_and_gap() {
+        let layout = "crates/jlreq/src/engine/layout.rs";
+        let replay = "crates/jlreq/src/replay.rs";
+        let notes = "crates/jlreq/src/replay/parallel.rs";
+        grid_rejects(&[
+            (
+                layout,
+                "with_orphan(format.orphan()",
+                "with_orphan(format.widow()",
+            ),
+            (
+                layout,
+                "with_widow(format.widow()",
+                "with_widow(format.orphan()",
+            ),
+            (
+                replay,
+                "OrphanLines, format.orphan()",
+                "OrphanLines, format.widow()",
+            ),
+            (
+                replay,
+                "WidowLines, format.widow()",
+                "WidowLines, format.orphan()",
+            ),
+            (replay, "with_orphan(minimum", "with_widow(minimum"),
+            (replay, "with_widow(minimum", "with_orphan(minimum"),
+            (
+                notes,
+                "ParallelNoteGap)?.unwrap_or(line)",
+                "ParallelNoteGap)?.unwrap_or_default()",
+            ),
+        ]);
+    }
+
+    #[test]
     fn saved_parallel_areas_retain_units_edges_and_spread_selection() {
         let area = "crates/jlreq-core/src/region/grid/parallel/area.rs";
         let page = "crates/jlreq/src/pages/parallel.rs";
@@ -11316,11 +11394,8 @@ mod tests {
                 ".grid_span(1, InlineExtent::zero())",
             ),
             (area, "size.block().half_rounded_up()", "size.block()"),
-            (
-                area,
-                "note_gap.unwrap_or(line_gap)",
-                "note_gap.unwrap_or(BlockExtent::zero())",
-            ),
+            (area, "self.line_gap = gap;", "self.note_gap = gap;"),
+            (area, "self.note_gap = gap;", "self.line_gap = gap;"),
             (area, "self.cell >= body", "self.cell > body"),
             (
                 area,
@@ -12389,14 +12464,19 @@ mod tests {
     fn parallel_area_reservations_use_the_complete_page_and_preserve_the_body_measure() {
         wire_rejects(&[
             (
+                "crates/jlreq-conformance/src/footnotes.rs",
+                &[
+                    (".with_orphan(orphan)", ".with_orphan(widow)"),
+                    (".with_widow(widow)", ".with_widow(orphan)"),
+                ],
+            ),
+            (
                 "crates/jlreq-conformance/src/validation.rs",
                 &[
                     ("page.get(\"parallel_area\")", "page.get(\"labels\")"),
                     ("\"invalid parallel note area\"", "\"invalid page labels\""),
-                    (
-                        "area.with_gaps(line, between)",
-                        "area.with_gaps(line, None)",
-                    ),
+                    (".with_line_gap(line)", ".with_note_gap(line)"),
+                    ("between.unwrap_or(line)", "line"),
                     (
                         "grid.with_parallel_area(area)",
                         "grid.with_parallel_area(other)",

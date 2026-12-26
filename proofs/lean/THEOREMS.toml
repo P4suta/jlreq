@@ -3184,7 +3184,7 @@ type = "∀ (line gap : Nat), And (@Eq.{1} Nat (Jlreq.PageGrid.parallelSpacing l
 model = "Jlreq.PageGrid.parallelSpacing"
 spec = "4.2.7"
 witness = "Jlreq.PageGrid.parallel_spacing_witness"
-rust = "with_gaps"
+rust = "read"
 vectors = "none"
 exported = true
 

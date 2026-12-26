@@ -25,21 +25,70 @@ const COUNTS: GridCounts = GridCounts {
 };
 
 #[test]
+fn parallel_note_gaps_keep_the_other_distance() {
+    let size = FontSize::try_new(8.0).unwrap();
+    let base = jlreq::ParallelNoteArea::try_new(jlreq::ParallelNoteEdge::Head, size, 15).unwrap();
+    assert_eq!(base.clearance(), None);
+    let line = base.with_line_gap(1.25).unwrap();
+    assert_eq!(line.line_gap().to_bits(), 1.25_f32.to_bits());
+    assert_eq!(line.note_gap().to_bits(), base.note_gap().to_bits());
+    let note = base.with_note_gap(2.75).unwrap();
+    assert_eq!(note.note_gap().to_bits(), 2.75_f32.to_bits());
+    assert_eq!(note.line_gap().to_bits(), base.line_gap().to_bits());
+    let gaps = note.with_line_gap(1.25).unwrap();
+    assert_eq!(gaps, line.with_note_gap(2.75).unwrap());
+    let area = gaps.with_clearance(3.5).unwrap();
+    assert_eq!(area.clearance().map(f32::to_bits), Some(3.5_f32.to_bits()));
+    for error in [
+        area.with_line_gap(-1.0).unwrap_err(),
+        area.with_note_gap(f32::NAN).unwrap_err(),
+    ] {
+        assert_eq!(refused_option(&error), Some(OptionKind::LineGap));
+    }
+}
+
+#[test]
+fn page_gaps_can_be_set_and_restored_independently() {
+    let size = FontSize::try_new(12.0).unwrap();
+    let base = PageFormat::try_new(size, COUNTS).unwrap();
+    let line = base.with_line_gap(1.25).unwrap();
+    assert_eq!(line.line_gap().to_bits(), 1.25_f32.to_bits());
+    assert_eq!(line.column_gap().to_bits(), base.column_gap().to_bits());
+    assert_eq!(line.with_line_gap(base.line_gap()).unwrap(), base);
+    let column = base.with_column_gap(2.5).unwrap();
+    assert_eq!(column.column_gap().to_bits(), 2.5_f32.to_bits());
+    assert_eq!(column.line_gap().to_bits(), base.line_gap().to_bits());
+    assert_eq!(column.with_column_gap(base.column_gap()).unwrap(), base);
+    let gaps = line.with_column_gap(2.5).unwrap();
+    assert_eq!(gaps, column.with_line_gap(1.25).unwrap());
+}
+
+#[test]
 fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let size = FontSize::try_new(12.0).unwrap();
     let base = PageFormat::try_new(size, COUNTS).unwrap();
     assert_eq!(base.font_size(), size);
-    assert_eq!(base.line_minima(), (NonZeroU16::MIN, NonZeroU16::MIN));
+    let minima = |page: PageFormat| [page.orphan(), page.widow()];
+    assert_eq!(minima(base), [NonZeroU16::MIN; 2]);
     let orphan = NonZeroU16::new(2).unwrap();
     let widow = NonZeroU16::new(3).unwrap();
-    let format = base
-        .with_line_minima(orphan, widow)
-        .with_gaps(1.25, 2.5)
-        .unwrap();
-    assert_eq!(format.line_minima(), (orphan, widow));
-    assert_eq!(format.characters_per_line(), 15);
-    assert_eq!(format.lines_per_column(), 8);
-    assert_eq!(format.columns(), 2);
+    let line = base.with_line_gap(1.25).unwrap();
+    let gaps = line.with_column_gap(2.5).unwrap();
+    let before = gaps.with_orphan(orphan);
+    assert_eq!(minima(before), [orphan, NonZeroU16::MIN]);
+    let after = gaps.with_widow(widow);
+    assert_eq!(minima(after), [NonZeroU16::MIN, widow]);
+    let format = before.with_widow(widow);
+    assert_eq!(format, after.with_orphan(orphan));
+    assert_eq!(format.with_orphan(NonZeroU16::MAX).widow(), widow);
+    assert_eq!(format.with_widow(NonZeroU16::MAX).orphan(), orphan);
+    let counts = GridCounts {
+        characters_per_line: format.characters_per_line(),
+        lines_per_column: format.lines_per_column(),
+        columns: format.columns(),
+    };
+    assert_eq!(counts, COUNTS);
+    assert_eq!(format.line_gap().to_bits(), 1.25_f32.to_bits());
     assert_eq!(format.column_gap().to_bits(), 2.5_f32.to_bits());
     let options = LayoutOptions::for_pages(format);
     assert_eq!(options.font_size(), size);
@@ -189,7 +238,7 @@ fn option_errors_identify_the_rejected_dimension() {
             OptionKind::TabStop,
         ),
         (
-            page.with_gaps(1.0, -1.0).unwrap_err(),
+            page.with_column_gap(-1.0).unwrap_err(),
             OptionKind::ColumnGap,
         ),
         (
