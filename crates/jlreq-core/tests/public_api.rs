@@ -4602,14 +4602,17 @@ fn page_sequence_preserves_the_anchor_when_a_relative_picture_moves_text() {
             let out = Composer::new()
                 .compose_page_sequence(&input, &plan)
                 .expect("illustrated sequence");
-            let picture = out[5].relative_illustrations()[0];
-            assert_eq!((picture.index, picture.item.rule), (0, kind));
+            let Registered {
+                index,
+                item: jlreq_core::RelativeIllustration { position, rule },
+            } = out[5].relative_illustrations()[0];
+            assert_eq!((index, rule), (0, kind));
             let expected = if mode == WritingMode::VerticalRl {
                 vertical
             } else {
                 horizontal
             };
-            assert_eq!(picture.item.position.origin().coordinates(), expected);
+            assert_eq!(position.origin().coordinates(), expected);
             for (i, block) in out.iter().enumerate() {
                 assert_eq!(block.positions().len(), 1);
                 assert_eq!(block.relative_illustrations().len(), usize::from(i == 5));
