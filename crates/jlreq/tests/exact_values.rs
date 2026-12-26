@@ -32,24 +32,30 @@ fn assert_exact(values: &[(i32, f32)]) {
     }
 }
 
-/// How often a source calls an accessor that the common suffix replaces.
-fn old_calls(source: &str) -> usize {
-    ["as_26_6()", "_fixed()", "geometry_26_6()", "amount_f32()"]
-        .iter()
-        .map(|name| source.matches(name).count())
-        .sum()
+/// How often a source defines one of these accessors.
+fn definitions(source: &str, names: &[&str]) -> usize {
+    names.iter().map(|name| source.matches(name).count()).sum()
 }
 
 #[test]
-fn no_source_calls_an_old_accessor() {
-    let sources = [
-        include_str!("../src/engine/result.rs"),
-        include_str!("../src/flow.rs"),
-        include_str!("../src/verify.rs"),
-        include_str!("../examples/editing.rs"),
-        include_str!("../examples/render_svg.rs"),
+fn a_placement_has_one_name_for_each_value() {
+    let names = [
+        "fn x(&self)",
+        "fn y(&self)",
+        "fn advance_x(",
+        "fn advance_y(",
+        "fn offset_x(",
+        "fn offset_y(",
+        "fn font_size_fixed(",
+        "fn inline_size_fixed(",
+        "fn geometry_26_6(",
+        "GlyphPlacement::x)",
     ];
-    assert_eq!(sources.map(old_calls), [0; 5]);
+    let sources = [
+        include_str!("../src/result.rs"),
+        include_str!("../examples/paragraph_styles.rs"),
+    ];
+    assert_eq!(sources.map(|source| definitions(source, &names)), [0; 2]);
 }
 
 #[test]
@@ -71,7 +77,14 @@ fn an_exact_value_is_its_f32_form_times_64() {
         (region.offered_26_6().units(), region.offered()),
     ]);
     for glyph in line.glyphs() {
+        let (origin, advance, offset) = (glyph.origin(), glyph.advance(), glyph.offset());
         assert_exact(&[
+            (origin.x_26_6(), origin.x()),
+            (origin.y_26_6(), origin.y()),
+            (advance.x_26_6(), advance.x()),
+            (advance.y_26_6(), advance.y()),
+            (offset.x_26_6(), offset.x()),
+            (offset.y_26_6(), offset.y()),
             (glyph.font_size_26_6().units(), glyph.font_size()),
             (glyph.inline_size_26_6().units(), glyph.inline_size()),
         ]);

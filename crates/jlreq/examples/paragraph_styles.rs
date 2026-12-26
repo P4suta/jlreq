@@ -63,7 +63,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             line.paragraph_index(),
             line.index(),
             line.range(),
-            line.glyphs().first().map_or(0.0, jlreq::GlyphPlacement::x),
+            line.glyphs()
+                .first()
+                .map_or(0.0, |glyph| glyph.origin().x()),
         );
     }
     Ok(())

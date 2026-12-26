@@ -492,52 +492,10 @@ impl GlyphPlacement {
         Displacement::from_fixed(self.offset_x, self.offset_y)
     }
 
-    /// Physical horizontal origin.
-    #[must_use]
-    pub fn x(&self) -> f32 {
-        to_f32(self.x)
-    }
-
-    /// Physical vertical origin.
-    #[must_use]
-    pub fn y(&self) -> f32 {
-        to_f32(self.y)
-    }
-
-    /// Shaped horizontal advance.
-    #[must_use]
-    pub fn advance_x(&self) -> f32 {
-        to_f32(self.advance_x)
-    }
-
-    /// Shaped vertical advance.
-    #[must_use]
-    pub fn advance_y(&self) -> f32 {
-        to_f32(self.advance_y)
-    }
-
-    /// Shaped horizontal offset.
-    #[must_use]
-    pub fn offset_x(&self) -> f32 {
-        to_f32(self.offset_x)
-    }
-
-    /// Shaped vertical offset.
-    #[must_use]
-    pub fn offset_y(&self) -> f32 {
-        to_f32(self.offset_y)
-    }
-
     /// Resolved font size used to shape this glyph.
     #[must_use]
     pub fn font_size(&self) -> f32 {
         to_f32(raw_block_extent(self.font_size))
-    }
-
-    /// Resolved block-axis font size.
-    #[must_use]
-    pub const fn font_size_fixed(&self) -> jlreq_core::BlockExtent {
-        self.font_size
     }
 
     /// The em **across** the inline axis, where it differs from [`Self::font_size`].
@@ -546,20 +504,12 @@ impl GlyphPlacement {
     /// JLReq §3.3.3 gives 三分ルビ a block extent of half the base em and an inline extent of a third, so a reading set at that size is condensed rather than merely small, and a single scalar cannot say it.
     /// [`ADR 0007`] made the core's size anisotropic for this reason; this is the same statement in the drawing contract.
     ///
-    /// Equal to [`Self::font_size_fixed`] for every glyph whose size is square,
-    /// which is all of them unless a [`RubyScale`](crate::RubyScale) said otherwise.
+    /// Equal to [`Self::font_size`] for every glyph whose size is square,
+    /// which is all of them unless a [`RubyScale`](crate::RubyScale) or a [`GlyphScale`](crate::GlyphScale) said otherwise.
     /// A renderer sets the face at [`Self::font_size`] and scales the inline axis by this over that;
     /// where they are equal that factor is one and there is nothing to do.
     ///
     /// [`ADR 0007`]: https://github.com/34dipity/jlreq/blob/main/docs/adr/0007-two-scalars-and-the-fixed-point-unit.md
-    #[must_use]
-    pub const fn inline_size_fixed(&self) -> jlreq_core::InlineExtent {
-        self.inline_size
-    }
-
-    /// The em across the inline axis, in the caller's unit.
-    ///
-    /// See [`Self::inline_size_fixed`] for what makes it differ from [`Self::font_size`].
     #[must_use]
     pub fn inline_size(&self) -> f32 {
         to_f32(raw_inline_extent(self.inline_size))
@@ -583,19 +533,6 @@ impl GlyphPlacement {
     #[must_use]
     pub fn variations(&self) -> &[crate::FontVariation] {
         &self.variations
-    }
-
-    /// `(x, y, advance_x, advance_y, offset_x, offset_y)` in raw 26.6 units.
-    #[must_use]
-    pub const fn geometry_26_6(&self) -> (i32, i32, i32, i32, i32, i32) {
-        (
-            self.x,
-            self.y,
-            self.advance_x,
-            self.advance_y,
-            self.offset_x,
-            self.offset_y,
-        )
     }
 
     /// Local renderer transform.
