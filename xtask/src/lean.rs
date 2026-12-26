@@ -11206,8 +11206,13 @@ mod tests {
             ),
             (
                 replay,
-                "number(chars)?, number(lines)?",
-                "number(lines)?, number(chars)?",
+                "characters_per_line: number(chars)?,\n            lines_per_column: number(lines)?,",
+                "characters_per_line: number(lines)?,\n            lines_per_column: number(chars)?,",
+            ),
+            (
+                "crates/jlreq-core/src/region/grid.rs",
+                "let GridCounts {\n            characters_per_line: characters,\n            lines_per_column: lines,",
+                "let GridCounts {\n            characters_per_line: lines,\n            lines_per_column: characters,",
             ),
         ]);
     }
