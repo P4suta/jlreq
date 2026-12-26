@@ -1938,13 +1938,13 @@ mod tests {
     use std::sync::Arc;
 
     use super::{
-        Affinity, AnnotationSource, Diagnostic, DiagnosticSeverity, Fixed26_6, FlowRect, FontId,
-        GlyphPlacement, GlyphTransform, HitKind, HitTest, LayoutOptions, Point, Rect, TextLayout,
-        TextLine, VisualEdge, WritingMode, axis_distance, better_hit, caret_for_bounds,
-        empty_line_caret, fixed_sum, is_after_visual_midpoint, is_logically_after,
-        is_valid_caret_offset, is_valid_selection_range, ranges_overlap, rect_distance,
-        visual_edge,
+        Affinity, AnnotationSource, Diagnostic, Fixed26_6, FlowRect, FontId, GlyphPlacement,
+        HitKind, HitTest, LayoutOptions, Point, Rect, TextLayout, TextLine, VisualEdge,
+        WritingMode, axis_distance, better_hit, caret_for_bounds, empty_line_caret, fixed_sum,
+        is_after_visual_midpoint, is_logically_after, is_valid_caret_offset,
+        is_valid_selection_range, ranges_overlap, rect_distance, visual_edge,
     };
+    use crate::{CoordinateTransform, Severity};
 
     struct RefusingAfter {
         accepted: usize,
@@ -2014,7 +2014,7 @@ mod tests {
                 650.0,
             )
             .unwrap()]),
-            transform: GlyphTransform::RotateClockwise,
+            transform: CoordinateTransform::RotateClockwise,
             bidi_level: 2,
             writing_mode: mode,
             construct: Some(3),
@@ -2026,7 +2026,7 @@ mod tests {
     fn the_result_types_read_without_help() {
         let diagnostic = Diagnostic {
             code: "layout.overfull",
-            severity: DiagnosticSeverity::Warning,
+            severity: Severity::Warning,
             range: Some(4..9),
             message: "the line could not be reduced to the measure",
             jlreq: Some("3.8.1"),
@@ -2040,7 +2040,7 @@ mod tests {
 
         let bare = Diagnostic {
             code: "font.unknown-family",
-            severity: DiagnosticSeverity::Info,
+            severity: Severity::Info,
             range: None,
             message: "no registered face declares the requested family",
             jlreq: None,
@@ -2091,7 +2091,7 @@ mod tests {
     #[test]
     fn an_untransformed_unannotated_glyph_says_only_what_it_must() {
         let mut plain = glyph(WritingMode::HorizontalTb);
-        plain.transform = GlyphTransform::Identity;
+        plain.transform = CoordinateTransform::Identity;
         plain.annotation = None;
         assert_eq!(
             plain.to_string(),
@@ -2509,7 +2509,7 @@ mod tests {
     #[test]
     fn glyph_transforms_preserve_both_writing_mode_cells() {
         let horizontal = glyph(WritingMode::HorizontalTb);
-        assert_eq!(horizontal.transform(), GlyphTransform::RotateClockwise);
+        assert_eq!(horizontal.transform(), CoordinateTransform::RotateClockwise);
         assert_eq!(horizontal.bidi_level(), 2);
         assert_eq!(
             horizontal.cell_bounds().exact(),
@@ -2523,7 +2523,7 @@ mod tests {
         );
 
         let mut tate_chu_yoko = vertical;
-        tate_chu_yoko.transform = GlyphTransform::TateChuYoko;
+        tate_chu_yoko.transform = CoordinateTransform::TateChuYoko;
         assert_eq!(
             tate_chu_yoko.cell_bounds().exact(),
             (-128_i32, 320_i32, 256_i32, 192_i32)
@@ -2533,7 +2533,7 @@ mod tests {
     fn diagnostic_accessors_preserve_code_range_and_explanation() {
         let diagnostic = geometry_diagnostic();
         assert_eq!(diagnostic.code(), "test.code");
-        assert_eq!(diagnostic.severity(), DiagnosticSeverity::Error);
+        assert_eq!(diagnostic.severity(), Severity::Error);
         assert_eq!(diagnostic.range(), Some(2..5));
         assert_eq!(diagnostic.message(), "test message");
         assert_eq!(diagnostic.jlreq(), Some("3.1.2"));
@@ -2542,7 +2542,7 @@ mod tests {
     const fn geometry_diagnostic() -> Diagnostic {
         Diagnostic {
             code: "test.code",
-            severity: DiagnosticSeverity::Error,
+            severity: Severity::Error,
             range: Some(2..5),
             message: "test message",
             jlreq: Some("3.1.2"),
@@ -3020,7 +3020,7 @@ mod tests {
             first.advance_y = 64_i32;
             first.font_size = block(64);
             first.bidi_level = 0;
-            first.transform = GlyphTransform::Identity;
+            first.transform = CoordinateTransform::Identity;
             let mut second = first.clone();
             second.source_range = split..range.end;
             second.y = 64_i32;

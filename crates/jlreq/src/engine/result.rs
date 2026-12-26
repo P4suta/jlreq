@@ -1083,7 +1083,7 @@ mod tests {
     use crate::engine::fixtures::{cluster, fixture_fonts, raw};
     use crate::engine::preparation::PreparedText;
     use crate::lengths::layout_options;
-    use crate::{GlyphTransform, WritingMode};
+    use crate::{CoordinateTransform, WritingMode};
 
     #[test]
     fn minimum_advance_matches_the_physical_cell_on_both_axes() {
@@ -1104,7 +1104,7 @@ mod tests {
                     bidi_level: 0,
                     inline: InlineOffset::zero(),
                     block: BlockOffset::zero(),
-                    transform: GlyphTransform::Identity,
+                    transform: CoordinateTransform::Identity,
                     writing_mode: mode,
                     construct: None,
                 },
@@ -1145,7 +1145,7 @@ mod tests {
                 bidi_level: 0,
                 inline: InlineOffset::from_units(320),
                 block: BlockOffset::from_units(640),
-                transform: GlyphTransform::Identity,
+                transform: CoordinateTransform::Identity,
                 writing_mode: WritingMode::HorizontalTb,
                 construct: None,
             },
@@ -1163,7 +1163,7 @@ mod tests {
                 bidi_level: 0,
                 inline: InlineOffset::from_units(320),
                 block: BlockOffset::from_units(640),
-                transform: GlyphTransform::Identity,
+                transform: CoordinateTransform::Identity,
                 writing_mode: WritingMode::VerticalRl,
                 construct: None,
             },
@@ -1181,7 +1181,7 @@ mod tests {
                 bidi_level: 0,
                 inline: InlineOffset::from_units(320),
                 block: BlockOffset::from_units(640),
-                transform: GlyphTransform::TateChuYoko,
+                transform: CoordinateTransform::TateChuYoko,
                 writing_mode: WritingMode::VerticalRl,
                 construct: None,
             },
@@ -1227,7 +1227,7 @@ mod tests {
             direction_from_geometry(
                 &with_vertical_advance,
                 WritingMode::VerticalRl,
-                GlyphTransform::Identity
+                CoordinateTransform::Identity
             ),
             Direction::TopToBottom
         );
@@ -1235,7 +1235,7 @@ mod tests {
             direction_from_geometry(
                 &with_vertical_advance,
                 WritingMode::VerticalRl,
-                GlyphTransform::TateChuYoko
+                CoordinateTransform::TateChuYoko
             ),
             Direction::LeftToRight
         );
@@ -1243,7 +1243,7 @@ mod tests {
             direction_from_geometry(
                 &with_vertical_advance,
                 WritingMode::HorizontalTb,
-                GlyphTransform::Identity
+                CoordinateTransform::Identity
             ),
             Direction::LeftToRight
         );
@@ -1253,7 +1253,7 @@ mod tests {
             direction_from_geometry(
                 &without_vertical_advance,
                 WritingMode::VerticalRl,
-                GlyphTransform::RotateClockwise
+                CoordinateTransform::RotateClockwise
             ),
             Direction::LeftToRight
         );

@@ -798,10 +798,8 @@ mod tests {
 
     use super::{Fault, Report, cell_corner, inspect};
     use crate::lengths::layout_options;
-    use crate::result::{
-        AnnotationSource, GlyphPlacement, GlyphTransform, Point, Rect, TextLayout, TextLine,
-    };
-    use crate::{FontId, FontLibrary, WritingMode};
+    use crate::result::{AnnotationSource, GlyphPlacement, Point, Rect, TextLayout, TextLine};
+    use crate::{CoordinateTransform, FontId, FontLibrary, WritingMode};
 
     const EM: i32 = 1024;
 
@@ -836,7 +834,7 @@ mod tests {
             font_size: block_value(EM),
             inline_size: inline_value(EM),
             variations: Arc::from([]),
-            transform: GlyphTransform::Identity,
+            transform: CoordinateTransform::Identity,
             bidi_level: 0,
             writing_mode: WritingMode::HorizontalTb,
             construct: None,
@@ -1120,7 +1118,7 @@ mod tests {
     #[test]
     fn an_origin_is_its_own_cell_corner_in_every_orientation() {
         for mode in WritingMode::ALL {
-            for transform in GlyphTransform::ALL {
+            for transform in CoordinateTransform::ALL {
                 let mut placed = glyph(0..3, 3 * EM, 5 * EM);
                 placed.writing_mode = mode;
                 placed.transform = transform;
@@ -1521,7 +1519,7 @@ mod tests {
             let mut layout = broken.clone();
             layout.diagnostics = vec![crate::result::Diagnostic {
                 code: "layout.overfull",
-                severity: crate::DiagnosticSeverity::Warning,
+                severity: crate::Severity::Warning,
                 range: Some(range.clone()),
                 message: "the line holds more than its measure",
                 jlreq: Some("3.8.1"),
