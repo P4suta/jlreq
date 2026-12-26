@@ -22,6 +22,29 @@ fn the_facade_shares_the_vocabulary_of_the_core() {
     assert!(same::<jlreq::WritingMode, core::WritingMode>());
 }
 
+/// The number of arguments that a function takes.
+trait Arguments<Signature> {
+    const COUNT: usize;
+}
+
+impl<F: Fn(A, B) -> R, A, B, R> Arguments<fn(A, B) -> R> for F {
+    const COUNT: usize = 2;
+}
+
+impl<F: Fn(A, B, C, D) -> R, A, B, C, D, R> Arguments<fn(A, B, C, D) -> R> for F {
+    const COUNT: usize = 4;
+}
+
+const fn arguments<Signature, F: Arguments<Signature>>(_: &F) -> usize {
+    F::COUNT
+}
+
+/// A page format takes its character size and one set of named counts.
+#[test]
+fn a_page_format_takes_a_size_and_its_counts() {
+    assert_eq!(arguments(&jlreq::PageFormat::try_new), 2);
+}
+
 /// A new value of a closed enum stops this file from compiling until a name covers it.
 #[test]
 fn a_closed_enum_lists_every_value() {
