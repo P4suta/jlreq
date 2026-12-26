@@ -19,8 +19,8 @@ use crate::units::{
     raw_inline_offset, raw_sum,
 };
 use crate::{
-    AnnotationSource, DiagnosticSeverity, GlyphPlacement, GlyphTransform, LayoutError,
-    LayoutOptions, Point, Rect, TextLine, Trim, WritingMode,
+    AnnotationSource, CoordinateTransform, GlyphPlacement, LayoutError, LayoutOptions, Point, Rect,
+    TextLine, Trim, WritingMode,
 };
 
 /// `visual_order` held to the Lean models its theorems are about, row by row over the vectors those models wrote (`proofs/lean/README.md`).
@@ -161,7 +161,6 @@ impl LineRenderer<'_> {
                     .first()
                     .and_then(|index| prepared.clusters.get(*index))
                     .and_then(|cluster| covering_construct(construct_globals, &cluster.range)),
-                _ => None,
             };
             let geometry_owner = covering_lane_owner(lane_constructs, &first_cluster.range);
             let atomic_owner = covering_atomic_owner(&atomic_spans, &first_cluster.range);
@@ -172,7 +171,7 @@ impl LineRenderer<'_> {
                 block: placement.block(),
                 advance: placement.advance().max(InlineExtent::zero()),
                 level,
-                transform: core_transform(placement.transform()),
+                transform: placement.transform(),
                 construct,
                 geometry_owner,
                 atomic_owner,
@@ -488,7 +487,6 @@ fn placement_cluster_indices(
             index.min(limit)..index.checked_add(1).map_or(limit, |end| end.min(limit))
         },
         jlreq_core::PlacementOrigin::Construct(_) => prepared.cluster_range(range),
-        _ => 0..0,
     }
 }
 
@@ -531,7 +529,7 @@ struct Cell {
     block: BlockOffset,
     advance: InlineExtent,
     level: Level,
-    transform: GlyphTransform,
+    transform: CoordinateTransform,
     construct: Option<usize>,
     geometry_owner: Option<GeometryOwner>,
     atomic_owner: Option<AtomicUnitOwner>,
@@ -695,7 +693,7 @@ struct PlacementContext {
     bidi_level: u8,
     inline: InlineOffset,
     block: BlockOffset,
-    transform: GlyphTransform,
+    transform: CoordinateTransform,
     writing_mode: WritingMode,
     construct: Option<usize>,
 }
@@ -718,7 +716,7 @@ fn place_raw_glyph(
 
     let inline = raw_inline_offset(inline);
     let block = raw_block_offset(block);
-    let upright = transform == GlyphTransform::TateChuYoko;
+    let upright = transform == CoordinateTransform::TateChuYoko;
     let (x, y) = match writing_mode {
         WritingMode::VerticalRl => (block, inline),
         WritingMode::HorizontalTb => (
@@ -873,7 +871,7 @@ fn annotation_cells(
             block: attachment.block(),
             advance: attachment.advance(),
             level: levels.cluster_level(&first_cluster.range)?,
-            transform: core_transform(attachment.transform()),
+            transform: attachment.transform(),
             construct: None,
             geometry_owner: None,
             atomic_owner: None,
@@ -1014,26 +1012,13 @@ fn adjusted_block(
     }
 }
 
-const fn core_transform(value: jlreq_core::CoordinateTransform) -> GlyphTransform {
-    let mapped = match value {
-        jlreq_core::CoordinateTransform::Identity => Some(GlyphTransform::Identity),
-        jlreq_core::CoordinateTransform::RotateClockwise => Some(GlyphTransform::RotateClockwise),
-        jlreq_core::CoordinateTransform::TateChuYoko => Some(GlyphTransform::TateChuYoko),
-        _ => None,
-    };
-    match mapped {
-        Some(transform) => transform,
-        None => GlyphTransform::Identity,
-    }
-}
-
 fn direction_from_geometry(
     raw: &RawGlyph,
     mode: WritingMode,
-    transform: GlyphTransform,
+    transform: CoordinateTransform,
 ) -> Direction {
     if mode == WritingMode::VerticalRl
-        && transform != GlyphTransform::TateChuYoko
+        && transform != CoordinateTransform::TateChuYoko
         && raw.y_advance != 0
     {
         Direction::TopToBottom
@@ -1065,10 +1050,8 @@ pub(super) fn next_paragraph_block_offset(
         WritingMode::HorizontalTb => {
             let bottom = lines
                 .iter()
-                .map(|line| {
-                    let (_, y, _, height) = line.bounds().as_26_6();
-                    raw_sum(y, height)
-                })
+                .map(TextLine::bounds)
+                .map(|cell| raw_sum(cell.y_26_6(), cell.height_26_6()))
                 .max()
                 .unwrap_or(current);
             raw_sum(bottom, options.line_gap)
@@ -1076,7 +1059,7 @@ pub(super) fn next_paragraph_block_offset(
         WritingMode::VerticalRl => {
             let left = lines
                 .iter()
-                .map(|line| line.bounds().as_26_6().0)
+                .map(|line| line.bounds().x_26_6())
                 .min()
                 .unwrap_or(current);
             raw_difference(left, options.line_gap)
@@ -1086,19 +1069,6 @@ pub(super) fn next_paragraph_block_offset(
 
 pub(super) const fn ranges_overlap(left: &Range<usize>, right: &Range<usize>) -> bool {
     left.start < right.end && right.start < left.end
-}
-
-pub(super) const fn diagnostic_severity(value: jlreq_core::Severity) -> DiagnosticSeverity {
-    let mapped = match value {
-        jlreq_core::Severity::Info => Some(DiagnosticSeverity::Info),
-        jlreq_core::Severity::Warning => Some(DiagnosticSeverity::Warning),
-        jlreq_core::Severity::Error => Some(DiagnosticSeverity::Error),
-        _ => None,
-    };
-    match mapped {
-        Some(severity) => severity,
-        None => DiagnosticSeverity::Warning,
-    }
 }
 
 #[cfg(test)]
@@ -1113,7 +1083,7 @@ mod tests {
     use crate::engine::fixtures::{cluster, fixture_fonts, raw};
     use crate::engine::preparation::PreparedText;
     use crate::lengths::layout_options;
-    use crate::{GlyphTransform, WritingMode};
+    use crate::{CoordinateTransform, WritingMode};
 
     #[test]
     fn minimum_advance_matches_the_physical_cell_on_both_axes() {
@@ -1134,13 +1104,12 @@ mod tests {
                     bidi_level: 0,
                     inline: InlineOffset::zero(),
                     block: BlockOffset::zero(),
-                    transform: GlyphTransform::Identity,
+                    transform: CoordinateTransform::Identity,
                     writing_mode: mode,
                     construct: None,
                 },
             );
-            let (_, _, x, y, _, _) = placed.geometry_26_6();
-            assert_eq!((x, y), advances);
+            assert_eq!(placed.exact()[1], advances);
         }
     }
 
@@ -1176,14 +1145,14 @@ mod tests {
                 bidi_level: 0,
                 inline: InlineOffset::from_units(320),
                 block: BlockOffset::from_units(640),
-                transform: GlyphTransform::Identity,
+                transform: CoordinateTransform::Identity,
                 writing_mode: WritingMode::HorizontalTb,
                 construct: None,
             },
         );
         assert_eq!(
-            horizontal.geometry_26_6(),
-            (320_i32, 832_i32, 256_i32, 0_i32, 64_i32, 128_i32)
+            horizontal.exact(),
+            [(320_i32, 832_i32), (256_i32, 0_i32), (64_i32, 128_i32)]
         );
         let vertical = place_raw_glyph(
             &raw,
@@ -1194,14 +1163,14 @@ mod tests {
                 bidi_level: 0,
                 inline: InlineOffset::from_units(320),
                 block: BlockOffset::from_units(640),
-                transform: GlyphTransform::Identity,
+                transform: CoordinateTransform::Identity,
                 writing_mode: WritingMode::VerticalRl,
                 construct: None,
             },
         );
         assert_eq!(
-            vertical.geometry_26_6(),
-            (640_i32, 320_i32, 0_i32, 384_i32, 64_i32, 128_i32)
+            vertical.exact(),
+            [(640_i32, 320_i32), (0_i32, 384_i32), (64_i32, 128_i32)]
         );
         let tate_chu_yoko = place_raw_glyph(
             &raw,
@@ -1212,15 +1181,15 @@ mod tests {
                 bidi_level: 0,
                 inline: InlineOffset::from_units(320),
                 block: BlockOffset::from_units(640),
-                transform: GlyphTransform::TateChuYoko,
+                transform: CoordinateTransform::TateChuYoko,
                 writing_mode: WritingMode::VerticalRl,
                 construct: None,
             },
         );
 
         assert_eq!(
-            tate_chu_yoko.geometry_26_6(),
-            (640_i32, 320_i32, 256_i32, 0_i32, 64_i32, 128_i32)
+            tate_chu_yoko.exact(),
+            [(640_i32, 320_i32), (256_i32, 0_i32), (64_i32, 128_i32)]
         );
     }
 
@@ -1258,7 +1227,7 @@ mod tests {
             direction_from_geometry(
                 &with_vertical_advance,
                 WritingMode::VerticalRl,
-                GlyphTransform::Identity
+                CoordinateTransform::Identity
             ),
             Direction::TopToBottom
         );
@@ -1266,7 +1235,7 @@ mod tests {
             direction_from_geometry(
                 &with_vertical_advance,
                 WritingMode::VerticalRl,
-                GlyphTransform::TateChuYoko
+                CoordinateTransform::TateChuYoko
             ),
             Direction::LeftToRight
         );
@@ -1274,7 +1243,7 @@ mod tests {
             direction_from_geometry(
                 &with_vertical_advance,
                 WritingMode::HorizontalTb,
-                GlyphTransform::Identity
+                CoordinateTransform::Identity
             ),
             Direction::LeftToRight
         );
@@ -1284,7 +1253,7 @@ mod tests {
             direction_from_geometry(
                 &without_vertical_advance,
                 WritingMode::VerticalRl,
-                GlyphTransform::RotateClockwise
+                CoordinateTransform::RotateClockwise
             ),
             Direction::LeftToRight
         );

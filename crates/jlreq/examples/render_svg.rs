@@ -20,8 +20,8 @@ use std::error::Error;
 use std::fmt::{self, Write as _};
 
 use jlreq::{
-    DocumentBuilder, FontLibrary, FontMetrics, FontResource, FontSize, GlyphPlacement,
-    GlyphTransform, LayoutOptions, LineExtent, Point, TextLayout, WritingMode,
+    CoordinateTransform, DocumentBuilder, FontLibrary, FontMetrics, FontResource, FontSize,
+    GlyphPlacement, LayoutOptions, LineExtent, Point, Rect, TextLayout, WritingMode,
 };
 
 const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
@@ -148,8 +148,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 fn composed_box(line: &jlreq::TextLine) -> Result<(i32, i32, i32, i32), SvgError> {
     let (x, y) = (line.origin().x_26_6(), line.origin().y_26_6());
     let (inline, block) = (
-        line.inline_extent_fixed().units(),
-        line.block_extent_fixed().units(),
+        line.inline_extent_26_6().units(),
+        line.block_extent_26_6().units(),
     );
     if line.writing_mode() == WritingMode::VerticalRl {
         Ok((
@@ -161,6 +161,16 @@ fn composed_box(line: &jlreq::TextLine) -> Result<(i32, i32, i32, i32), SvgError
     } else {
         Ok((x, y, inline, block))
     }
+}
+
+/// The same four numbers for a rectangle of the layout.
+const fn exact(cell: Rect) -> (i32, i32, i32, i32) {
+    (
+        cell.x_26_6(),
+        cell.y_26_6(),
+        cell.width_26_6(),
+        cell.height_26_6(),
+    )
 }
 
 /// 26.6 fixed point as the number an SVG attribute takes.
@@ -189,7 +199,7 @@ fn draw(svg: &mut String, layout: &TextLayout, origin: Point, label: &str) -> Re
             fixed(claimed.2),
             fixed(claimed.3)
         )?;
-        let bounds = line.bounds().as_26_6();
+        let bounds = exact(line.bounds());
         if bounds != claimed {
             writeln!(
                 svg,
@@ -235,7 +245,7 @@ fn draw_text(svg: &mut String, layout: &TextLayout) -> Result<(), SvgError> {
             let (x, y) = text_origin(layout, glyph);
 
             let mut operations = Vec::new();
-            if glyph.transform() == GlyphTransform::RotateClockwise {
+            if glyph.transform() == CoordinateTransform::RotateClockwise {
                 operations.push(format!("rotate(90 {x} {y})"));
             }
 
@@ -345,8 +355,8 @@ fn escape(value: &str) -> String {
 /// `None` for a square size, which is every glyph unless the caller declared a [`jlreq::RubyScale`] that is not `HALF`.
 /// `docs/design/geometry.md` states the ratio; this is that sentence, executed.
 fn condensation(glyph: &GlyphPlacement) -> Option<f32> {
-    let block = glyph.font_size_fixed().units();
-    let inline = glyph.inline_size_fixed().units();
+    let block = glyph.font_size_26_6().units();
+    let inline = glyph.inline_size_26_6().units();
     if inline == block || block <= 0 {
         return None;
     }

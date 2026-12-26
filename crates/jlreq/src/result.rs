@@ -12,7 +12,10 @@ use crate::units::{
     Fixed26_6, finite, fixed_difference, fixed_sum, partition_fixed_interval, raw_block_extent,
     raw_difference, raw_inline_extent, raw_sum, squared_distance, to_f32,
 };
-use crate::{FontId, FontResource, LayoutError, LayoutOptions, OptionKind, TrimSide, WritingMode};
+use crate::{
+    CoordinateTransform, FontId, FontResource, LayoutError, LayoutOptions, OptionKind, Severity,
+    TrimSide, WritingMode,
+};
 
 /// Physical point represented internally in deterministic 26.6 fixed point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -66,6 +69,46 @@ impl Point {
     }
 
     /// Raw 26.6 vertical coordinate.
+    #[must_use]
+    pub const fn y_26_6(self) -> i32 {
+        self.y.raw()
+    }
+}
+
+/// Physical distance along both axes in deterministic 26.6 fixed point.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Displacement {
+    x: Fixed26_6,
+    y: Fixed26_6,
+}
+
+impl Displacement {
+    const fn from_fixed(x: i32, y: i32) -> Self {
+        Self {
+            x: Fixed26_6::from_raw(x),
+            y: Fixed26_6::from_raw(y),
+        }
+    }
+
+    /// Horizontal component.
+    #[must_use]
+    pub fn x(self) -> f32 {
+        self.x.to_f32()
+    }
+
+    /// Vertical component.
+    #[must_use]
+    pub fn y(self) -> f32 {
+        self.y.to_f32()
+    }
+
+    /// Exact horizontal component in 26.6 fixed point.
+    #[must_use]
+    pub const fn x_26_6(self) -> i32 {
+        self.x.raw()
+    }
+
+    /// Exact vertical component in 26.6 fixed point.
     #[must_use]
     pub const fn y_26_6(self) -> i32 {
         self.y.raw()
@@ -149,15 +192,28 @@ impl Rect {
         self.height.to_f32()
     }
 
-    /// Raw 26.6 components `(x, y, width, height)`.
+    /// Exact left edge in 26.6 fixed point.
     #[must_use]
-    pub const fn as_26_6(self) -> (i32, i32, i32, i32) {
-        (
-            self.x.raw(),
-            self.y.raw(),
-            self.width.raw(),
-            self.height.raw(),
-        )
+    pub const fn x_26_6(self) -> i32 {
+        self.x.raw()
+    }
+
+    /// Exact top edge in 26.6 fixed point.
+    #[must_use]
+    pub const fn y_26_6(self) -> i32 {
+        self.y.raw()
+    }
+
+    /// Exact width in 26.6 fixed point.
+    #[must_use]
+    pub const fn width_26_6(self) -> i32 {
+        self.width.raw()
+    }
+
+    /// Exact height in 26.6 fixed point.
+    #[must_use]
+    pub const fn height_26_6(self) -> i32 {
+        self.height.raw()
     }
 
     /// Whether the point lies in this rectangle, edges included.
@@ -186,6 +242,19 @@ impl Rect {
             min_y,
             fixed_difference(max_x, min_x),
             fixed_difference(max_y, min_y),
+        )
+    }
+}
+
+#[cfg(test)]
+impl Rect {
+    /// The exact edge and size of both axes as one value, for a comparison.
+    pub(crate) const fn exact(self) -> (i32, i32, i32, i32) {
+        (
+            self.x.raw(),
+            self.y.raw(),
+            self.width.raw(),
+            self.height.raw(),
         )
     }
 }
@@ -236,22 +305,6 @@ impl FlowRect {
     const fn inline_end(self) -> Fixed26_6 {
         fixed_sum(self.inline_start, self.inline_extent)
     }
-}
-
-/// Local transform a renderer applies around a glyph origin.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum GlyphTransform {
-    /// No rotation.
-    Identity,
-    /// Rotate a horizontal glyph clockwise in vertical text.
-    RotateClockwise,
-    /// Keep a short horizontal run upright inside vertical text.
-    TateChuYoko,
-}
-
-impl GlyphTransform {
-    test_unit_variants!(pub(crate) const ALL = [Identity, RotateClockwise, TateChuYoko]);
 }
 
 /// Annotation stream attribution for a glyph not stored in the main source string.
@@ -328,7 +381,7 @@ pub struct GlyphPlacement {
     pub(crate) font_size: jlreq_core::BlockExtent,
     pub(crate) inline_size: jlreq_core::InlineExtent,
     pub(crate) variations: Arc<[crate::FontVariation]>,
-    pub(crate) transform: GlyphTransform,
+    pub(crate) transform: CoordinateTransform,
     pub(crate) bidi_level: u8,
     pub(crate) writing_mode: WritingMode,
     pub(crate) construct: Option<usize>,
@@ -403,40 +456,16 @@ impl GlyphPlacement {
         )
     }
 
-    /// Physical horizontal origin.
+    /// Shaped advance, from the origin of this glyph to the next one.
     #[must_use]
-    pub fn x(&self) -> f32 {
-        to_f32(self.x)
+    pub const fn advance(&self) -> Displacement {
+        Displacement::from_fixed(self.advance_x, self.advance_y)
     }
 
-    /// Physical vertical origin.
+    /// Offset of the shaper, from [`Self::origin`] to [`Self::draw_origin`].
     #[must_use]
-    pub fn y(&self) -> f32 {
-        to_f32(self.y)
-    }
-
-    /// Shaped horizontal advance.
-    #[must_use]
-    pub fn advance_x(&self) -> f32 {
-        to_f32(self.advance_x)
-    }
-
-    /// Shaped vertical advance.
-    #[must_use]
-    pub fn advance_y(&self) -> f32 {
-        to_f32(self.advance_y)
-    }
-
-    /// Shaped horizontal offset.
-    #[must_use]
-    pub fn offset_x(&self) -> f32 {
-        to_f32(self.offset_x)
-    }
-
-    /// Shaped vertical offset.
-    #[must_use]
-    pub fn offset_y(&self) -> f32 {
-        to_f32(self.offset_y)
+    pub const fn offset(&self) -> Displacement {
+        Displacement::from_fixed(self.offset_x, self.offset_y)
     }
 
     /// Resolved font size used to shape this glyph.
@@ -445,35 +474,33 @@ impl GlyphPlacement {
         to_f32(raw_block_extent(self.font_size))
     }
 
-    /// Resolved block-axis font size.
-    #[must_use]
-    pub const fn font_size_fixed(&self) -> jlreq_core::BlockExtent {
-        self.font_size
-    }
-
     /// The em **across** the inline axis, where it differs from [`Self::font_size`].
     ///
     /// One character size is two numbers, not one.
     /// JLReq §3.3.3 gives 三分ルビ a block extent of half the base em and an inline extent of a third, so a reading set at that size is condensed rather than merely small, and a single scalar cannot say it.
     /// [`ADR 0007`] made the core's size anisotropic for this reason; this is the same statement in the drawing contract.
     ///
-    /// Equal to [`Self::font_size_fixed`] for every glyph whose size is square,
-    /// which is all of them unless a [`RubyScale`](crate::RubyScale) said otherwise.
+    /// Equal to [`Self::font_size`] for every glyph whose size is square,
+    /// which is all of them unless a [`RubyScale`](crate::RubyScale) or a [`GlyphScale`](crate::GlyphScale) said otherwise.
     /// A renderer sets the face at [`Self::font_size`] and scales the inline axis by this over that;
     /// where they are equal that factor is one and there is nothing to do.
     ///
     /// [`ADR 0007`]: https://github.com/34dipity/jlreq/blob/main/docs/adr/0007-two-scalars-and-the-fixed-point-unit.md
     #[must_use]
-    pub const fn inline_size_fixed(&self) -> jlreq_core::InlineExtent {
-        self.inline_size
-    }
-
-    /// The em across the inline axis, in the caller's unit.
-    ///
-    /// See [`Self::inline_size_fixed`] for what makes it differ from [`Self::font_size`].
-    #[must_use]
     pub fn inline_size(&self) -> f32 {
         to_f32(raw_inline_extent(self.inline_size))
+    }
+
+    /// Exact form of [`Self::font_size`].
+    #[must_use]
+    pub const fn font_size_26_6(&self) -> jlreq_core::BlockExtent {
+        self.font_size
+    }
+
+    /// Exact form of [`Self::inline_size`].
+    #[must_use]
+    pub const fn inline_size_26_6(&self) -> jlreq_core::InlineExtent {
+        self.inline_size
     }
 
     /// Effective variable-font settings used for shaping.
@@ -484,22 +511,9 @@ impl GlyphPlacement {
         &self.variations
     }
 
-    /// `(x, y, advance_x, advance_y, offset_x, offset_y)` in raw 26.6 units.
-    #[must_use]
-    pub const fn geometry_26_6(&self) -> (i32, i32, i32, i32, i32, i32) {
-        (
-            self.x,
-            self.y,
-            self.advance_x,
-            self.advance_y,
-            self.offset_x,
-            self.offset_y,
-        )
-    }
-
     /// Local renderer transform.
     #[must_use]
-    pub const fn transform(&self) -> GlyphTransform {
+    pub const fn transform(&self) -> CoordinateTransform {
         self.transform
     }
 
@@ -525,7 +539,7 @@ impl GlyphPlacement {
     pub fn cell_bounds(&self) -> Rect {
         let font_size = raw_block_extent(self.font_size);
         match (self.writing_mode, self.transform) {
-            (WritingMode::VerticalRl, GlyphTransform::TateChuYoko) => {
+            (WritingMode::VerticalRl, CoordinateTransform::TateChuYoko) => {
                 let width = self.advance_x.abs().max(1);
                 Rect::from_fixed(
                     raw_difference(self.x, width),
@@ -546,23 +560,23 @@ impl GlyphPlacement {
     }
 }
 
-/// Severity of a recoverable layout diagnostic.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum DiagnosticSeverity {
-    /// Informational fallback or policy note.
-    Info,
-    /// Complete output whose quality or fit deserves attention.
-    Warning,
-    /// A requested constraint was not satisfied, but all input was preserved.
-    Error,
+#[cfg(test)]
+impl GlyphPlacement {
+    /// The exact origin, advance, and offset as one value, for a comparison.
+    pub(crate) const fn exact(&self) -> [(i32, i32); 3] {
+        [
+            (self.x, self.y),
+            (self.advance_x, self.advance_y),
+            (self.offset_x, self.offset_y),
+        ]
+    }
 }
 
 /// Recoverable, positioned issue accompanying a complete layout.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
     pub(crate) code: &'static str,
-    pub(crate) severity: DiagnosticSeverity,
+    pub(crate) severity: Severity,
     pub(crate) range: Option<Range<usize>>,
     pub(crate) message: &'static str,
     pub(crate) jlreq: Option<&'static str>,
@@ -577,7 +591,7 @@ impl Diagnostic {
 
     /// Diagnostic severity.
     #[must_use]
-    pub const fn severity(&self) -> DiagnosticSeverity {
+    pub const fn severity(&self) -> Severity {
         self.severity
     }
 
@@ -642,16 +656,16 @@ impl Trim {
         self.range.clone()
     }
 
-    /// How much was taken, in signed 26.6 fixed point — the same units every other `_26_6` accessor reports, because it is added back to a cell measured in them.
+    /// How much was taken out of the advance.
     #[must_use]
-    pub const fn amount(&self) -> i32 {
-        self.amount
+    pub fn amount(&self) -> f32 {
+        to_f32(self.amount)
     }
 
-    /// The same amount as an `f32`, for arithmetic a renderer does in its own space.
+    /// Exact form of [`Self::amount`], for adding it back to a cell of the line.
     #[must_use]
-    pub fn amount_f32(&self) -> f32 {
-        to_f32(self.amount)
+    pub const fn amount_26_6(&self) -> i32 {
+        self.amount
     }
 
     /// Which side of that character's advance the space stood on.
@@ -722,19 +736,18 @@ impl TextLine {
         to_f32(raw_block_extent(self.block_extent))
     }
 
-    /// Inline-axis demand in signed 26.6 fixed point.
+    /// Exact form of [`Self::inline_extent`].
     ///
-    /// Everything else that carries geometry offers its exact units —
-    /// [`Point::x_26_6`], [`Rect::as_26_6`], [`GlyphPlacement::font_size_fixed`] — because comparing a layout against another layout, or against a cell this crate returned, is comparing integers.
-    /// The `f32` forms are for arithmetic a renderer does in its own space.
+    /// Compare exact values to compare two layouts, or a line with a cell of its own glyphs.
+    /// The `f32` forms are for the arithmetic of a renderer.
     #[must_use]
-    pub const fn inline_extent_fixed(&self) -> jlreq_core::InlineExtent {
+    pub const fn inline_extent_26_6(&self) -> jlreq_core::InlineExtent {
         self.inline_extent
     }
 
-    /// Block-axis demand in signed 26.6 fixed point.
+    /// Exact form of [`Self::block_extent`].
     #[must_use]
-    pub const fn block_extent_fixed(&self) -> jlreq_core::BlockExtent {
+    pub const fn block_extent_26_6(&self) -> jlreq_core::BlockExtent {
         self.block_extent
     }
 
@@ -1834,9 +1847,9 @@ const fn ranges_overlap(left: &Range<usize>, right: &Range<usize>) -> bool {
 impl std::fmt::Display for Diagnostic {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let severity = match self.severity {
-            DiagnosticSeverity::Info => "info",
-            DiagnosticSeverity::Warning => "warning",
-            DiagnosticSeverity::Error => "error",
+            Severity::Info => "info",
+            Severity::Warning => "warning",
+            Severity::Error => "error",
         };
         write!(formatter, "{severity}: {message}", message = self.message)?;
         if let Some(range) = self.range.as_ref() {
@@ -1898,11 +1911,11 @@ impl std::fmt::Display for GlyphPlacement {
                 to_f32(raw_inline_extent(self.inline_size))
             )?;
         }
-        if self.transform != GlyphTransform::Identity {
+        if self.transform != CoordinateTransform::Identity {
             let transform = match self.transform {
-                GlyphTransform::Identity => "identity",
-                GlyphTransform::RotateClockwise => "rotate-clockwise",
-                GlyphTransform::TateChuYoko => "tate-chu-yoko",
+                CoordinateTransform::Identity => "identity",
+                CoordinateTransform::RotateClockwise => "rotate-clockwise",
+                CoordinateTransform::TateChuYoko => "tate-chu-yoko",
             };
             write!(formatter, " {transform}")?;
         }
@@ -1927,13 +1940,13 @@ mod tests {
     use std::sync::Arc;
 
     use super::{
-        Affinity, AnnotationSource, Diagnostic, DiagnosticSeverity, Fixed26_6, FlowRect, FontId,
-        GlyphPlacement, GlyphTransform, HitKind, HitTest, LayoutOptions, Point, Rect, TextLayout,
-        TextLine, VisualEdge, WritingMode, axis_distance, better_hit, caret_for_bounds,
-        empty_line_caret, fixed_sum, is_after_visual_midpoint, is_logically_after,
-        is_valid_caret_offset, is_valid_selection_range, ranges_overlap, rect_distance,
-        visual_edge,
+        Affinity, AnnotationSource, Diagnostic, Fixed26_6, FlowRect, FontId, GlyphPlacement,
+        HitKind, HitTest, LayoutOptions, Point, Rect, TextLayout, TextLine, VisualEdge,
+        WritingMode, axis_distance, better_hit, caret_for_bounds, empty_line_caret, fixed_sum,
+        is_after_visual_midpoint, is_logically_after, is_valid_caret_offset,
+        is_valid_selection_range, ranges_overlap, rect_distance, visual_edge,
     };
+    use crate::{CoordinateTransform, Severity};
 
     struct RefusingAfter {
         accepted: usize,
@@ -2003,7 +2016,7 @@ mod tests {
                 650.0,
             )
             .unwrap()]),
-            transform: GlyphTransform::RotateClockwise,
+            transform: CoordinateTransform::RotateClockwise,
             bidi_level: 2,
             writing_mode: mode,
             construct: Some(3),
@@ -2015,7 +2028,7 @@ mod tests {
     fn the_result_types_read_without_help() {
         let diagnostic = Diagnostic {
             code: "layout.overfull",
-            severity: DiagnosticSeverity::Warning,
+            severity: Severity::Warning,
             range: Some(4..9),
             message: "the line could not be reduced to the measure",
             jlreq: Some("3.8.1"),
@@ -2029,7 +2042,7 @@ mod tests {
 
         let bare = Diagnostic {
             code: "font.unknown-family",
-            severity: DiagnosticSeverity::Info,
+            severity: Severity::Info,
             range: None,
             message: "no registered face declares the requested family",
             jlreq: None,
@@ -2080,7 +2093,7 @@ mod tests {
     #[test]
     fn an_untransformed_unannotated_glyph_says_only_what_it_must() {
         let mut plain = glyph(WritingMode::HorizontalTb);
-        plain.transform = GlyphTransform::Identity;
+        plain.transform = CoordinateTransform::Identity;
         plain.annotation = None;
         assert_eq!(
             plain.to_string(),
@@ -2242,7 +2255,7 @@ mod tests {
         assert_float(rect.y(), -3.0_f32);
         assert_float(rect.width(), 4.0_f32);
         assert_float(rect.height(), 5.0_f32);
-        assert_eq!(rect.as_26_6(), (128_i32, -192_i32, 256_i32, 320_i32));
+        assert_eq!(rect.exact(), (128_i32, -192_i32, 256_i32, 320_i32));
         assert!(rect.contains(Point::from_fixed(128_i32, -192_i32)));
         assert!(rect.contains(Point::from_fixed(384_i32, 128_i32)));
         assert!(!rect.contains(Point::from_fixed(127_i32, -192_i32)));
@@ -2332,7 +2345,7 @@ mod tests {
                 (100_i32, 320_i32, 80_i32, 1_i32),
             ),
         ] {
-            assert_eq!(caret_for_bounds(bounds, edge, mode).as_26_6(), expected);
+            assert_eq!(caret_for_bounds(bounds, edge, mode).exact(), expected);
         }
     }
 
@@ -2480,41 +2493,41 @@ mod tests {
     #[test]
     fn glyph_drawing_accessors_preserve_fixed_coordinates() {
         let horizontal = glyph(WritingMode::HorizontalTb);
-        assert_float(horizontal.x(), 2.0);
-        assert_float(horizontal.y(), 5.0);
-        assert_float(horizontal.advance_x(), 4.0);
-        assert_float(horizontal.advance_y(), -6.0);
-        assert_float(horizontal.offset_x(), 1.5);
-        assert_float(horizontal.offset_y(), -2.0);
+        assert_float(horizontal.origin().x(), 2.0);
+        assert_float(horizontal.origin().y(), 5.0);
+        assert_float(horizontal.advance().x(), 4.0);
+        assert_float(horizontal.advance().y(), -6.0);
+        assert_float(horizontal.offset().x(), 1.5);
+        assert_float(horizontal.offset().y(), -2.0);
         assert_float(horizontal.font_size(), 3.0);
-        assert_eq!(horizontal.font_size_fixed(), block(192));
+        assert_eq!(horizontal.font_size_26_6(), block(192));
         assert_eq!(horizontal.variations()[0].value_26_6(), 650_i32 * 64_i32);
         assert_eq!(
-            horizontal.geometry_26_6(),
-            (128_i32, 320_i32, 256_i32, -384_i32, 96_i32, -128_i32)
+            horizontal.exact(),
+            [(128_i32, 320_i32), (256_i32, -384_i32), (96_i32, -128_i32)]
         );
     }
 
     #[test]
     fn glyph_transforms_preserve_both_writing_mode_cells() {
         let horizontal = glyph(WritingMode::HorizontalTb);
-        assert_eq!(horizontal.transform(), GlyphTransform::RotateClockwise);
+        assert_eq!(horizontal.transform(), CoordinateTransform::RotateClockwise);
         assert_eq!(horizontal.bidi_level(), 2);
         assert_eq!(
-            horizontal.cell_bounds().as_26_6(),
+            horizontal.cell_bounds().exact(),
             (128_i32, 128_i32, 256_i32, 192_i32)
         );
 
         let vertical = glyph(WritingMode::VerticalRl);
         assert_eq!(
-            vertical.cell_bounds().as_26_6(),
+            vertical.cell_bounds().exact(),
             (-64_i32, 320_i32, 192_i32, 384_i32)
         );
 
         let mut tate_chu_yoko = vertical;
-        tate_chu_yoko.transform = GlyphTransform::TateChuYoko;
+        tate_chu_yoko.transform = CoordinateTransform::TateChuYoko;
         assert_eq!(
-            tate_chu_yoko.cell_bounds().as_26_6(),
+            tate_chu_yoko.cell_bounds().exact(),
             (-128_i32, 320_i32, 256_i32, 192_i32)
         );
     }
@@ -2522,7 +2535,7 @@ mod tests {
     fn diagnostic_accessors_preserve_code_range_and_explanation() {
         let diagnostic = geometry_diagnostic();
         assert_eq!(diagnostic.code(), "test.code");
-        assert_eq!(diagnostic.severity(), DiagnosticSeverity::Error);
+        assert_eq!(diagnostic.severity(), Severity::Error);
         assert_eq!(diagnostic.range(), Some(2..5));
         assert_eq!(diagnostic.message(), "test message");
         assert_eq!(diagnostic.jlreq(), Some("3.1.2"));
@@ -2531,7 +2544,7 @@ mod tests {
     const fn geometry_diagnostic() -> Diagnostic {
         Diagnostic {
             code: "test.code",
-            severity: DiagnosticSeverity::Error,
+            severity: Severity::Error,
             range: Some(2..5),
             message: "test message",
             jlreq: Some("3.1.2"),
@@ -2570,7 +2583,7 @@ mod tests {
         assert_float(line.block_extent(), 3.0);
         assert_eq!(line.writing_mode(), WritingMode::HorizontalTb);
         assert_eq!(line.glyphs().len(), 1);
-        assert_eq!(line.bounds().as_26_6(), (32_i32, 64_i32, 448_i32, 256_i32));
+        assert_eq!(line.bounds().exact(), (32_i32, 64_i32, 448_i32, 256_i32));
     }
 
     fn geometry_layout() -> TextLayout {
@@ -2597,7 +2610,7 @@ mod tests {
     fn hit_caret_and_selection_values_are_exact() {
         let layout = geometry_layout();
         assert_eq!(
-            layout.bounds().unwrap().as_26_6(),
+            layout.bounds().unwrap().exact(),
             (32_i32, 64_i32, 448_i32, 256_i32)
         );
         let before = layout.hit_test(Point::from_fixed(160, 200));
@@ -2609,18 +2622,15 @@ mod tests {
         assert_eq!(after.affinity(), Affinity::Downstream);
         assert!(after.is_inside());
         assert_eq!(
-            layout.caret_rect(2, Affinity::Upstream).unwrap().as_26_6(),
+            layout.caret_rect(2, Affinity::Upstream).unwrap().exact(),
             (128_i32, 128_i32, 1_i32, 192_i32)
         );
         assert_eq!(
-            layout
-                .caret_rect(5, Affinity::Downstream)
-                .unwrap()
-                .as_26_6(),
+            layout.caret_rect(5, Affinity::Downstream).unwrap().exact(),
             (384_i32, 128_i32, 1_i32, 192_i32)
         );
         assert_eq!(
-            layout.selection_rects(2..5)[0].as_26_6(),
+            layout.selection_rects(2..5)[0].exact(),
             (128_i32, 128_i32, 256_i32, 192_i32)
         );
         assert_eq!(layout.selection_rects(0..2), Vec::<Rect>::new());
@@ -2629,11 +2639,11 @@ mod tests {
         let mut rtl = layout;
         rtl.lines[0].glyphs[0].bidi_level = 1;
         assert_eq!(
-            rtl.caret_rect(2, Affinity::Upstream).unwrap().as_26_6(),
+            rtl.caret_rect(2, Affinity::Upstream).unwrap().exact(),
             (384_i32, 128_i32, 1_i32, 192_i32)
         );
         assert_eq!(
-            rtl.caret_rect(5, Affinity::Downstream).unwrap().as_26_6(),
+            rtl.caret_rect(5, Affinity::Downstream).unwrap().exact(),
             (128_i32, 128_i32, 1_i32, 192_i32)
         );
     }
@@ -2675,7 +2685,7 @@ mod tests {
             empty_horizontal
                 .caret_rect(0, Affinity::Downstream)
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (320_i32, 640_i32, 1_i32, 192_i32)
         );
         assert!(
@@ -2689,7 +2699,7 @@ mod tests {
             empty_vertical
                 .caret_rect(0, Affinity::Downstream)
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (128_i32, 640_i32, 192_i32, 1_i32)
         );
     }
@@ -2705,7 +2715,7 @@ mod tests {
             layout
                 .caret_rect(wrapped_end.byte_offset(), wrapped_end.affinity())
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (64_i32, 0_i32, 1_i32, 64_i32)
         );
         let wrapped_start = layout.hit_test(Point::from_fixed(16, 160));
@@ -2717,7 +2727,7 @@ mod tests {
             layout
                 .caret_rect(wrapped_start.byte_offset(), wrapped_start.affinity())
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (0_i32, 128_i32, 1_i32, 64_i32)
         );
         let empty = layout.hit_test(Point::from_fixed(0, 280));
@@ -2727,7 +2737,7 @@ mod tests {
             layout
                 .caret_rect(empty.byte_offset(), empty.affinity())
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (0_i32, 256_i32, 1_i32, 64_i32)
         );
     }
@@ -2861,7 +2871,7 @@ mod tests {
                 assert_eq!(
                     bidi.caret_rect(hit.byte_offset(), hit.affinity())
                         .unwrap()
-                        .as_26_6()
+                        .exact()
                         .0,
                     expected.raw()
                 );
@@ -2918,7 +2928,7 @@ mod tests {
             layout
                 .selection_rects(0..2)
                 .iter()
-                .map(|rect| rect.as_26_6())
+                .map(|rect| rect.exact())
                 .collect::<Vec<_>>(),
             [
                 (0_i32, 0_i32, 64_i32, 64_i32),
@@ -3012,7 +3022,7 @@ mod tests {
             first.advance_y = 64_i32;
             first.font_size = block(64);
             first.bidi_level = 0;
-            first.transform = GlyphTransform::Identity;
+            first.transform = CoordinateTransform::Identity;
             let mut second = first.clone();
             second.source_range = split..range.end;
             second.y = 64_i32;
@@ -3058,7 +3068,7 @@ mod tests {
         let bounds: Vec<_> = layout
             .lines
             .iter()
-            .map(|line| line.bounds().as_26_6())
+            .map(|line| line.bounds().exact())
             .collect();
         assert_eq!(bounds[0].0.checked_add(bounds[0].2).unwrap(), 0_i32);
         assert_eq!(bounds[1].0.checked_add(bounds[1].2).unwrap(), bounds[0].0);
@@ -3173,45 +3183,45 @@ mod tests {
             .into_iter()
             .reduce(Rect::union)
             .expect("the middle line is selected");
-        assert_eq!(middle[0].as_26_6(), exact_middle.as_26_6());
+        assert_eq!(middle[0].exact(), exact_middle.exact());
 
         let spanning = layout.selection_rects_filled(1..5);
         assert_eq!(spanning.len(), 3);
         let bounds: Vec<_> = layout
             .lines
             .iter()
-            .map(|line| line.bounds().as_26_6())
+            .map(|line| line.bounds().exact())
             .collect();
         assert_eq!(
-            spanning[0].as_26_6().0,
+            spanning[0].exact().0,
             64_i32,
             "the first line keeps its own leading edge"
         );
         assert_eq!(
             spanning[0]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(spanning[0].as_26_6().2)
+                .checked_add(spanning[0].exact().2)
                 .unwrap(),
             bounds[0].0.checked_add(bounds[0].2).unwrap(),
             "the first line fills to its trailing edge"
         );
-        assert_eq!(spanning[1].as_26_6().0, bounds[1].0);
+        assert_eq!(spanning[1].exact().0, bounds[1].0);
         assert_eq!(
             spanning[1]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(spanning[1].as_26_6().2)
+                .checked_add(spanning[1].exact().2)
                 .unwrap(),
             bounds[1].0.checked_add(bounds[1].2).unwrap(),
             "the interior line fills both edges"
         );
-        assert_eq!(spanning[2].as_26_6().0, bounds[2].0);
+        assert_eq!(spanning[2].exact().0, bounds[2].0);
         assert_eq!(
             spanning[2]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(spanning[2].as_26_6().2)
+                .checked_add(spanning[2].exact().2)
                 .unwrap(),
             64_i32,
             "the last line keeps its own trailing edge"
@@ -3221,7 +3231,7 @@ mod tests {
     #[test]
     fn filled_selection_keeps_flush_and_empty_edges() {
         let layout = stacked_layout();
-        let bounds_of_middle = layout.lines[1].bounds().as_26_6();
+        let bounds_of_middle = layout.lines[1].bounds().exact();
         assert!(
             bounds_of_middle.0 < 0_i32,
             "the line cell reaches past its glyphs"
@@ -3229,7 +3239,7 @@ mod tests {
         let flush_start = layout.selection_rects_filled(2..3);
         assert_eq!(flush_start.len(), 1);
         assert_eq!(
-            flush_start[0].as_26_6().0,
+            flush_start[0].exact().0,
             0_i32,
             "a selection flush with the line start keeps the glyph edge"
         );
@@ -3237,9 +3247,9 @@ mod tests {
         assert_eq!(flush_end.len(), 1);
         assert_eq!(
             flush_end[0]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(flush_end[0].as_26_6().2)
+                .checked_add(flush_end[0].exact().2)
                 .unwrap(),
             128_i32,
             "a selection flush with the line end keeps the glyph edge"

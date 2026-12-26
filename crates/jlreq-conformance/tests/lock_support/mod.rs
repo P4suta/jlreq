@@ -267,7 +267,6 @@ fn placement_origin(record: &mut Record, origin: jlreq_core::PlacementOrigin) {
             record.label("construct");
             record.count(ordinal);
         },
-        _ => record.label("unknown-origin"),
     }
 }
 
@@ -296,12 +295,11 @@ pub(crate) const fn writing_mode_name(mode: jlreq_core::WritingMode) -> &'static
 }
 
 /// A placement transform, by a name that does not move when the variant is renamed.
-const fn transform_name(transform: jlreq_core::CoordinateTransform) -> &'static str {
+pub(crate) const fn transform_name(transform: jlreq_core::CoordinateTransform) -> &'static str {
     match transform {
         jlreq_core::CoordinateTransform::Identity => "identity",
         jlreq_core::CoordinateTransform::RotateClockwise => "rotate-clockwise",
         jlreq_core::CoordinateTransform::TateChuYoko => "tate-chu-yoko",
-        _ => "unknown-transform",
     }
 }
 
@@ -310,17 +308,15 @@ pub(crate) const fn trim_side_name(side: jlreq_core::TrimSide) -> &'static str {
     match side {
         jlreq_core::TrimSide::Before => "before",
         jlreq_core::TrimSide::After => "after",
-        _ => "unknown-side",
     }
 }
 
 /// A diagnostic's severity, by a name that does not move when the variant is renamed.
-const fn severity_name(severity: jlreq_core::Severity) -> &'static str {
+pub(crate) const fn severity_name(severity: jlreq_core::Severity) -> &'static str {
     match severity {
         jlreq_core::Severity::Info => "info",
         jlreq_core::Severity::Warning => "warning",
         jlreq_core::Severity::Error => "error",
-        _ => "unknown-severity",
     }
 }
 

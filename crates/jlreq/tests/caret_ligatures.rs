@@ -49,15 +49,15 @@ fn ligature_layout(text: &str, mode: WritingMode, size: f32) -> Result<TextLayou
 
 const fn extent(rect: Rect, mode: WritingMode) -> i32 {
     match mode {
-        WritingMode::HorizontalTb => rect.as_26_6().2,
-        WritingMode::VerticalRl => rect.as_26_6().3,
+        WritingMode::HorizontalTb => rect.width_26_6(),
+        WritingMode::VerticalRl => rect.height_26_6(),
     }
 }
 
 const fn inline(rect: Rect, mode: WritingMode) -> i32 {
     match mode {
-        WritingMode::HorizontalTb => rect.as_26_6().0,
-        WritingMode::VerticalRl => rect.as_26_6().1,
+        WritingMode::HorizontalTb => rect.x_26_6(),
+        WritingMode::VerticalRl => rect.y_26_6(),
     }
 }
 

@@ -73,16 +73,16 @@ fn emphasis_uses_each_span_size_and_axis_scale() {
         assert_eq!(marks.len(), bases.len());
         for (base, mark) in bases.iter().zip(marks) {
             assert_eq!(
-                mark.font_size_fixed(),
-                base.font_size_fixed().half_rounded_up(),
+                mark.font_size_26_6(),
+                base.font_size_26_6().half_rounded_up(),
                 "{mode:?}: the mark must be shaped at its base's reserved block size"
             );
             assert_eq!(
-                mark.inline_size_fixed(),
-                base.inline_size_fixed().half_rounded_up(),
+                mark.inline_size_26_6(),
+                base.inline_size_26_6().half_rounded_up(),
                 "{mode:?}: the mark must use its base's reserved inline size"
             );
-            assert_eq!(mark.transform(), jlreq::GlyphTransform::Identity);
+            assert_eq!(mark.transform(), jlreq::CoordinateTransform::Identity);
         }
         let report = jlreq::verify::inspect(&layout);
         assert!(report.is_sound(), "{mode:?}: {report}");

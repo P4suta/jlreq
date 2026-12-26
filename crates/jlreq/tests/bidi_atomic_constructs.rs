@@ -332,10 +332,10 @@ fn assert_reading_center(
     const HALF: i32 = 2;
     let RubyAssociation { base, reading } = association;
     let inline = |glyph: &jlreq::GlyphPlacement| {
-        let raw = glyph.geometry_26_6();
+        let (origin, advance) = (glyph.origin(), glyph.advance());
         match mode {
-            WritingMode::HorizontalTb => (raw.0, raw.2.abs()),
-            WritingMode::VerticalRl => (raw.1, raw.3.abs()),
+            WritingMode::HorizontalTb => (origin.x_26_6(), advance.x_26_6().abs()),
+            WritingMode::VerticalRl => (origin.y_26_6(), advance.y_26_6().abs()),
         }
     };
     let body: Vec<_> = layout

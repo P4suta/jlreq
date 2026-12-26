@@ -36,10 +36,10 @@ pub use jlreq_core as core;
 /// `jlreq::style::KinsokuLevel` is the same type as `jlreq_core::style::KinsokuLevel`.
 pub use jlreq_core::style;
 pub use jlreq_core::{
-    Alignment, BlockExtent, BlockHeading, GridCounts, HeadingStart, IllustrationPosition,
-    IllustrationSide, InlineExtent, InlineHeading, LabelPosition, ParallelNoteEdge, RubyKind,
-    RubyRun, ScriptPosition, SpanningHeading, Style, StyleBuilder, StyleError, TabAlignment,
-    TrimSide, Widow, WritingMode,
+    Alignment, BlockExtent, BlockHeading, CoordinateTransform, GridCounts, HeadingStart,
+    IllustrationPosition, IllustrationSide, InlineExtent, InlineHeading, LabelPosition,
+    ParallelNoteEdge, RubyKind, RubyRun, ScriptPosition, Severity, SpanningHeading, Style,
+    StyleBuilder, StyleError, TabAlignment, TrimSide, Widow, WritingMode,
 };
 
 mod document;
@@ -81,8 +81,8 @@ pub use pages::{
     Spread,
 };
 pub use result::{
-    Affinity, AnnotationSource, Diagnostic, DiagnosticSeverity, GlyphPlacement, GlyphTransform,
-    HitTest, Point, Rect, TextLayout, TextLine, Trim,
+    Affinity, AnnotationSource, Diagnostic, Displacement, GlyphPlacement, HitTest, Point, Rect,
+    TextLayout, TextLine, Trim,
 };
 
 /// Shape and lay out plain UTF-8 text with a fresh engine.

@@ -88,23 +88,29 @@ fn reset_levels_drive_visual_order_and_caret_edges() -> Result<(), FixtureError>
             ensure_eq!(space.bidi_level(), expected_space_level);
             let before = layout
                 .caret_rect(space.source_range().start, Affinity::Upstream)
-                .ok_or(FixtureError::Missing("whitespace leading caret"))?
-                .as_26_6();
+                .ok_or(FixtureError::Missing("whitespace leading caret"))?;
             let after = layout
                 .caret_rect(space.source_range().end, Affinity::Downstream)
-                .ok_or(FixtureError::Missing("whitespace trailing caret"))?
-                .as_26_6();
-            let (x, y, width, height) = space.cell_bounds().as_26_6();
-            let (start, end, before, after) = match mode {
-                WritingMode::HorizontalTb => (x, x + width, before.0, after.0),
-                WritingMode::VerticalRl => (y, y + height, before.1, after.1),
+                .ok_or(FixtureError::Missing("whitespace trailing caret"))?;
+            let cell = space.cell_bounds();
+            let (start, extent, carets) = match mode {
+                WritingMode::HorizontalTb => (
+                    cell.x_26_6(),
+                    cell.width_26_6(),
+                    (before.x_26_6(), after.x_26_6()),
+                ),
+                WritingMode::VerticalRl => (
+                    cell.y_26_6(),
+                    cell.height_26_6(),
+                    (before.y_26_6(), after.y_26_6()),
+                ),
             };
             let expected = if expected_space_level % 2 == 0 {
-                (start, end)
+                (start, start + extent)
             } else {
-                (end, start)
+                (start + extent, start)
             };
-            ensure_eq!((before, after), expected, "{direction:?} {mode:?}");
+            ensure_eq!(carets, expected, "{direction:?} {mode:?}");
         }
     }
     Ok(())
@@ -297,13 +303,21 @@ fn assert_mark_tracks_base(
         .glyphs()
         .find(|glyph| glyph.annotation().is_some() && glyph.construct() == base.construct())
         .ok_or(FixtureError::Missing("emphasis mark"))?;
-    let geometry = base.geometry_26_6();
     let (base_inline, base_advance, mark_inline) = match mode {
-        WritingMode::HorizontalTb => (geometry.0, geometry.2.abs(), mark.origin().x_26_6()),
-        WritingMode::VerticalRl => (geometry.1, geometry.3.abs(), mark.origin().y_26_6()),
+        WritingMode::HorizontalTb => (
+            base.origin().x_26_6(),
+            base.advance().x_26_6(),
+            mark.origin().x_26_6(),
+        ),
+        WritingMode::VerticalRl => (
+            base.origin().y_26_6(),
+            base.advance().y_26_6(),
+            mark.origin().y_26_6(),
+        ),
     };
     let centered = base_advance
-        .checked_sub(mark.inline_size_fixed().units())
+        .abs()
+        .checked_sub(mark.inline_size_26_6().units())
         .and_then(|surplus| surplus.checked_div(HALF))
         .and_then(|surplus| base_inline.checked_add(surplus))
         .ok_or(FixtureError::Overflow("centered emphasis coordinate"))?;

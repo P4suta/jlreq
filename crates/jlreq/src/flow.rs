@@ -16,7 +16,7 @@ use core::ops::Range;
 
 use crate::result::Diagnostic;
 use crate::units::{block_extent, non_negative, positive, raw_block_extent, to_f32};
-use crate::{DiagnosticSeverity, LayoutError, OptionKind, ResourceLimits, TextLayout};
+use crate::{LayoutError, OptionKind, ResourceLimits, Severity, TextLayout};
 
 /// How a finished layout is cut into regions along the block axis.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -168,21 +168,21 @@ impl Region {
         to_f32(raw_block_extent(self.block_extent))
     }
 
-    /// The same value in 26.6 fixed point.
-    #[must_use]
-    pub const fn block_extent_fixed(&self) -> jlreq_core::BlockExtent {
-        self.block_extent
-    }
-
     /// What the plan gave this region.
     #[must_use]
     pub fn offered(&self) -> f32 {
         to_f32(raw_block_extent(self.offered))
     }
 
-    /// The same value in 26.6 fixed point.
+    /// Exact form of [`Self::block_extent`].
     #[must_use]
-    pub const fn offered_fixed(&self) -> jlreq_core::BlockExtent {
+    pub const fn block_extent_26_6(&self) -> jlreq_core::BlockExtent {
+        self.block_extent
+    }
+
+    /// Exact form of [`Self::offered`].
+    #[must_use]
+    pub const fn offered_26_6(&self) -> jlreq_core::BlockExtent {
         self.offered
     }
 }
@@ -258,7 +258,7 @@ impl TextLayout {
             let range = line.range();
             let mut held = jlreq_core::FlowLine::new(
                 range.clone(),
-                line.block_extent_fixed(),
+                line.block_extent_26_6(),
                 line.paragraph_index(),
             )?;
             if previous_start.is_some_and(|previous| {
@@ -288,7 +288,7 @@ impl TextLayout {
                 .iter()
                 .map(|diagnostic| Diagnostic {
                     code: diagnostic.code(),
-                    severity: DiagnosticSeverity::Warning,
+                    severity: Severity::Warning,
                     range: diagnostic.range(),
                     message: flow_message(diagnostic.code()),
                     jlreq: diagnostic

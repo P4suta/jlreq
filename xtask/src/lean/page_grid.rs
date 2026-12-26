@@ -495,7 +495,7 @@ fn measured_line(
     Ok(ParallelNoteLine::new(
         mark.page(),
         target,
-        line.block_extent_fixed(),
+        line.block_extent_26_6(),
         gap,
     )?)
 }
@@ -537,7 +537,7 @@ impl Rows {
         }
         for ((id, line), (page, start)) in texts.into_iter().zip(positions) {
             let position = grid
-                .parallel_position(page, start, line.block_extent_fixed())
+                .parallel_position(page, start, line.block_extent_26_6())
                 .ok_or_else(incomplete_page)?;
             self.0.push(Row {
                 line,
@@ -3738,7 +3738,7 @@ pub(super) fn reserve(
             .lines
             .iter()
             .flatten()
-            .map(|line| (note.cell.inline_extent(), line.block_extent_fixed()))
+            .map(|line| (note.cell.inline_extent(), line.block_extent_26_6()))
             .collect::<Vec<_>>();
         plan = if note.side {
             plan.with_sidenote(index, note.anchor.offset(), &rows)?
@@ -8166,16 +8166,15 @@ pub(super) fn measured_object(
     mode: WritingMode,
     bounds: crate::Rect,
 ) -> Result<MarginBox, jlreq_core::InputError> {
-    let (x, y, w, h) = bounds.as_26_6();
     let (inline, block) = match mode {
-        WritingMode::HorizontalTb => (w, h),
-        WritingMode::VerticalRl => (h, w),
+        WritingMode::HorizontalTb => (bounds.width_26_6(), bounds.height_26_6()),
+        WritingMode::VerticalRl => (bounds.height_26_6(), bounds.width_26_6()),
     };
     let extent = jlreq_core::Size::new(
         crate::units::inline_extent(inline),
         crate::units::block_extent(block),
     )?;
-    Ok(((x, y), extent))
+    Ok(((bounds.x_26_6(), bounds.y_26_6()), extent))
 }
 
 fn page_objects(state: &LayoutState<'_>) -> Result<PageObjects, LayoutError> {

@@ -11,9 +11,9 @@
 use jlreq::replay::Bundle;
 use jlreq::trace::DocumentTrace;
 use jlreq::{
-    Affinity, Diagnostic, DiagnosticSeverity, DocumentBuilder, FontLibrary, FontResource,
-    FontSlant, FontStyle, FontVariation, GlyphPlacement, GlyphTransform, HitTest, LayoutError,
-    Point, Rect, RegionPlan, TextLayout, TextLine,
+    Affinity, Diagnostic, DocumentBuilder, FontLibrary, FontResource, FontSlant, FontStyle,
+    FontVariation, GlyphPlacement, HitTest, LayoutError, Point, Rect, RegionPlan, TextLayout,
+    TextLine,
 };
 
 use crate::BehaviorError;
@@ -55,8 +55,12 @@ fn rect(record: &mut Record, value: Rect) {
     float(record, value.y());
     float(record, value.width());
     float(record, value.height());
-    let (x, y, width, height) = value.as_26_6();
-    for each in <[i32; 4]>::from((x, y, width, height)) {
+    for each in [
+        value.x_26_6(),
+        value.y_26_6(),
+        value.width_26_6(),
+        value.height_26_6(),
+    ] {
         record.signed(i64::from(each));
     }
 }
@@ -93,24 +97,20 @@ const fn affinity_name(affinity: Affinity) -> &'static str {
     }
 }
 
-/// A glyph transform, by a name that does not move when the variant is renamed.
-const fn glyph_transform_name(transform: GlyphTransform) -> &'static str {
-    match transform {
-        GlyphTransform::Identity => "identity",
-        GlyphTransform::RotateClockwise => "rotate-clockwise",
-        GlyphTransform::TateChuYoko => "tate-chu-yoko",
-        _ => "unknown-transform",
-    }
-}
-
-/// A facade diagnostic's severity, by a name that does not move when the variant is renamed.
-const fn severity_name(severity: DiagnosticSeverity) -> &'static str {
-    match severity {
-        DiagnosticSeverity::Info => "info",
-        DiagnosticSeverity::Warning => "warning",
-        DiagnosticSeverity::Error => "error",
-        _ => "unknown-severity",
-    }
+#[test]
+fn every_shared_result_variant_has_its_own_label() {
+    assert_eq!(
+        jlreq::CoordinateTransform::ALL.map(lock::transform_name),
+        ["identity", "rotate-clockwise", "tate-chu-yoko"]
+    );
+    assert_eq!(
+        jlreq::Severity::ALL.map(lock::severity_name),
+        ["info", "warning", "error"]
+    );
+    assert_eq!(
+        jlreq::TrimSide::ALL.map(lock::trim_side_name),
+        ["before", "after"]
+    );
 }
 
 /// A face's slant, by a name that does not move when the variant is renamed.
@@ -147,7 +147,7 @@ fn variations(record: &mut Record, values: &[FontVariation]) {
 pub(crate) fn diagnostic(record: &mut Record, value: &Diagnostic) {
     record.label("diagnostic");
     record.text(value.code());
-    record.text(severity_name(value.severity()));
+    record.text(lock::severity_name(value.severity()));
     lock::optional_range(record, value.range());
     record.text(value.message());
     record.flag(value.jlreq().is_some());
@@ -215,26 +215,33 @@ fn glyph(record: &mut Record, value: &GlyphPlacement) {
     }
     point(record, value.origin());
     point(record, value.draw_origin());
+    let (origin, advance, offset) = (value.origin(), value.advance(), value.offset());
     for each in [
-        value.x(),
-        value.y(),
-        value.advance_x(),
-        value.advance_y(),
-        value.offset_x(),
-        value.offset_y(),
+        origin.x(),
+        origin.y(),
+        advance.x(),
+        advance.y(),
+        offset.x(),
+        offset.y(),
         value.font_size(),
         value.inline_size(),
     ] {
         float(record, each);
     }
-    record.signed(i64::from(value.font_size_fixed().units()));
-    record.signed(i64::from(value.inline_size_fixed().units()));
+    record.signed(i64::from(value.font_size_26_6().units()));
+    record.signed(i64::from(value.inline_size_26_6().units()));
     variations(record, value.variations());
-    let (x, y, advance_x, advance_y, offset_x, offset_y) = value.geometry_26_6();
-    for each in <[i32; 6]>::from((x, y, advance_x, advance_y, offset_x, offset_y)) {
+    for each in [
+        origin.x_26_6(),
+        origin.y_26_6(),
+        advance.x_26_6(),
+        advance.y_26_6(),
+        offset.x_26_6(),
+        offset.y_26_6(),
+    ] {
         record.signed(i64::from(each));
     }
-    record.text(glyph_transform_name(value.transform()));
+    record.text(lock::transform_name(value.transform()));
     record.text(lock::writing_mode_name(value.writing_mode()));
     record.unsigned(u64::from(value.bidi_level()));
     rect(record, value.cell_bounds());
@@ -252,8 +259,8 @@ fn line(record: &mut Record, value: &TextLine) {
     point(record, value.origin());
     float(record, value.inline_extent());
     float(record, value.block_extent());
-    record.signed(i64::from(value.inline_extent_fixed().units()));
-    record.signed(i64::from(value.block_extent_fixed().units()));
+    record.signed(i64::from(value.inline_extent_26_6().units()));
+    record.signed(i64::from(value.block_extent_26_6().units()));
     record.text(lock::writing_mode_name(value.writing_mode()));
     rect(record, value.bounds());
     record.count(value.glyphs().len());
@@ -264,8 +271,8 @@ fn line(record: &mut Record, value: &TextLine) {
     for trim in value.trims() {
         record.label("trim");
         record.range(trim.range());
-        record.signed(i64::from(trim.amount()));
-        float(record, trim.amount_f32());
+        record.signed(i64::from(trim.amount_26_6()));
+        float(record, trim.amount());
         record.text(lock::trim_side_name(trim.side()));
         record.text(trim.jlreq());
     }
@@ -401,9 +408,9 @@ fn flow(record: &mut Record, value: &TextLayout) -> Result<(), BehaviorError> {
             for region in flowed.regions() {
                 record.range(region.lines());
                 float(record, region.block_extent());
-                record.signed(i64::from(region.block_extent_fixed().units()));
+                record.signed(i64::from(region.block_extent_26_6().units()));
                 float(record, region.offered());
-                record.signed(i64::from(region.offered_fixed().units()));
+                record.signed(i64::from(region.offered_26_6().units()));
             }
             record.range(flowed.placed());
             record.count(flowed.diagnostics().len());

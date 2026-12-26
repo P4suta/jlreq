@@ -6817,8 +6817,12 @@ mod tests {
                     "attachment.symbol().map(|symbol| format!(\"{symbol}{symbol}\"))",
                 ),
                 (
-                    "jlreq_core::TrimSide::Before => Some(\"before\")",
-                    "jlreq_core::TrimSide::Before => Some(\"after\")",
+                    "jlreq_core::TrimSide::Before => \"before\"",
+                    "jlreq_core::TrimSide::Before => \"after\"",
+                ),
+                (
+                    "jlreq_core::Severity::Error => \"error\"",
+                    "jlreq_core::Severity::Error => \"warning\"",
                 ),
                 (
                     "diagnostic.range().map(|range| [range.start, range.end])",
@@ -9895,13 +9899,13 @@ mod tests {
             ),
             (
                 "crates/jlreq/src/engine/layout/labels.rs",
-                "WritingMode::VerticalRl => (h, w)",
-                "WritingMode::VerticalRl => (w, h)",
+                "(bounds.height_26_6(), bounds.width_26_6())",
+                "(bounds.width_26_6(), bounds.height_26_6())",
             ),
             (
                 "crates/jlreq/src/engine/layout/labels.rs",
-                "Ok(((x, y), extent))",
-                "Ok(((y, x), extent))",
+                "(bounds.x_26_6(), bounds.y_26_6())",
+                "(bounds.y_26_6(), bounds.x_26_6())",
             ),
         ]);
     }
@@ -11063,6 +11067,11 @@ mod tests {
     fn parallel_reference_bounds_and_note_gaps_reach_the_grid() {
         let note = "crates/jlreq/src/engine/layout/footnotes/parallel.rs";
         grid_rejects(&[
+            (
+                note,
+                "start, line.block_extent_26_6()",
+                "start, area.line_gap()",
+            ),
             (note, "if area.uses_spread()", "if !area.uses_spread()"),
             (
                 note,
@@ -11798,6 +11807,11 @@ mod tests {
                 "crates/jlreq/src/engine/layout.rs",
                 "sidenotes: self.sidenotes,",
                 "sidenotes: Vec::new(),",
+            ),
+            (
+                "crates/jlreq/src/engine/layout/footnotes.rs",
+                "line.block_extent_26_6()",
+                "note.cell.block_extent()",
             ),
             (
                 "crates/jlreq/src/engine/layout/footnotes.rs",

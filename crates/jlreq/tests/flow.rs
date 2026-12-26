@@ -292,7 +292,7 @@ fn a_leading_region_may_differ_and_a_plan_reads_back() -> Result<(), FixtureErro
         flowed
             .regions()
             .iter()
-            .map(|region| (region.lines(), region.offered_fixed().units()))
+            .map(|region| (region.lines(), region.offered_26_6().units()))
             .collect::<Vec<_>>(),
         [(0..1, 1_024), (1..3, 2_048), (3..6, 3_072)]
     );
@@ -300,7 +300,7 @@ fn a_leading_region_may_differ_and_a_plan_reads_back() -> Result<(), FixtureErro
         .regions()
         .first()
         .ok_or_else(|| FixtureError::Mismatch(String::from("missing first region")))?;
-    ensure_eq!(first.block_extent_fixed().units(), 1_024);
+    ensure_eq!(first.block_extent_26_6().units(), 1_024);
     Ok(())
 }
 

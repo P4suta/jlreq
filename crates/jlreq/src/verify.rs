@@ -679,8 +679,8 @@ fn body_glyphs(line: &TextLine) -> Option<Rect> {
 /// The rectangle a line's own origin and extents describe, before an annotation widens [`TextLine::bounds`].
 const fn body_cell(line: &TextLine) -> Rect {
     let (x, y) = (line.origin().x_26_6(), line.origin().y_26_6());
-    let inline = raw_inline_extent(line.inline_extent_fixed());
-    let block = raw_block_extent(line.block_extent_fixed());
+    let inline = raw_inline_extent(line.inline_extent_26_6());
+    let block = raw_block_extent(line.block_extent_26_6());
     match line.writing_mode() {
         WritingMode::VerticalRl => Rect::from_fixed(raw_difference(x, block), y, block, inline),
         WritingMode::HorizontalTb => Rect::from_fixed(x, y, inline, block),
@@ -702,7 +702,7 @@ const fn block_origin(line: &TextLine, mode: WritingMode) -> i32 {
 /// It is held by a unit test instead, so that a change to `cell_bounds` cannot end the relationship a renderer relies on without saying so.
 #[cfg(test)]
 fn cell_corner(glyph: &GlyphPlacement) -> (i32, i32) {
-    let (x, y, width, height) = glyph.cell_bounds().as_26_6();
+    let (x, y, width, height) = glyph.cell_bounds().exact();
     match glyph.writing_mode() {
         WritingMode::VerticalRl => (raw_sum(x, width), y),
         WritingMode::HorizontalTb => (x, raw_sum(y, height)),
@@ -710,18 +710,19 @@ fn cell_corner(glyph: &GlyphPlacement) -> (i32, i32) {
 }
 
 const fn caret_position(caret: Rect, mode: WritingMode) -> Rect {
-    let (x, y, width, height) = caret.as_26_6();
+    let (x, y) = (caret.x_26_6(), caret.y_26_6());
     match mode {
-        WritingMode::VerticalRl => Rect::from_fixed(x, y, width, 0),
-        WritingMode::HorizontalTb => Rect::from_fixed(x, y, 0, height),
+        WritingMode::VerticalRl => Rect::from_fixed(x, y, caret.width_26_6(), 0),
+        WritingMode::HorizontalTb => Rect::from_fixed(x, y, 0, caret.height_26_6()),
     }
 }
 
 fn center(cell: Rect) -> Option<Point> {
-    let (x, y, width, height) = cell.as_26_6();
     Some(Point::from_fixed(
-        x.checked_add(width.checked_div(2)?)?,
-        y.checked_add(height.checked_div(2)?)?,
+        cell.x_26_6()
+            .checked_add(cell.width_26_6().checked_div(2)?)?,
+        cell.y_26_6()
+            .checked_add(cell.height_26_6().checked_div(2)?)?,
     ))
 }
 
@@ -744,14 +745,13 @@ impl Interval {
 
 /// Return the block interval first and the inline interval second.
 const fn axes(mode: WritingMode, cell: Rect) -> (Interval, Interval) {
-    let (x, y, width, height) = cell.as_26_6();
     let horizontal = Interval {
-        start: x,
-        end: raw_sum(x, width),
+        start: cell.x_26_6(),
+        end: raw_sum(cell.x_26_6(), cell.width_26_6()),
     };
     let vertical = Interval {
-        start: y,
-        end: raw_sum(y, height),
+        start: cell.y_26_6(),
+        end: raw_sum(cell.y_26_6(), cell.height_26_6()),
     };
     match mode {
         WritingMode::VerticalRl => (horizontal, vertical),
@@ -774,19 +774,17 @@ const fn contains(outer: Rect, inner: Rect) -> bool {
 
 /// How far a cell reaches along the inline axis, whichever axis that is.
 const fn inline_size(mode: WritingMode, cell: Rect) -> i32 {
-    let (_, _, width, height) = cell.as_26_6();
     match mode {
-        WritingMode::VerticalRl => height,
-        WritingMode::HorizontalTb => width,
+        WritingMode::VerticalRl => cell.height_26_6(),
+        WritingMode::HorizontalTb => cell.width_26_6(),
     }
 }
 
 /// A cell's coordinate along the inline axis, whichever axis that is.
 const fn inline_start(mode: WritingMode, cell: Rect) -> i32 {
-    let (x, y, _, _) = cell.as_26_6();
     match mode {
-        WritingMode::VerticalRl => y,
-        WritingMode::HorizontalTb => x,
+        WritingMode::VerticalRl => cell.y_26_6(),
+        WritingMode::HorizontalTb => cell.x_26_6(),
     }
 }
 
@@ -800,10 +798,8 @@ mod tests {
 
     use super::{Fault, Report, cell_corner, inspect};
     use crate::lengths::layout_options;
-    use crate::result::{
-        AnnotationSource, GlyphPlacement, GlyphTransform, Point, Rect, TextLayout, TextLine,
-    };
-    use crate::{FontId, FontLibrary, WritingMode};
+    use crate::result::{AnnotationSource, GlyphPlacement, Point, Rect, TextLayout, TextLine};
+    use crate::{CoordinateTransform, FontId, FontLibrary, WritingMode};
 
     const EM: i32 = 1024;
 
@@ -838,7 +834,7 @@ mod tests {
             font_size: block_value(EM),
             inline_size: inline_value(EM),
             variations: Arc::from([]),
-            transform: GlyphTransform::Identity,
+            transform: CoordinateTransform::Identity,
             bidi_level: 0,
             writing_mode: WritingMode::HorizontalTb,
             construct: None,
@@ -1122,7 +1118,7 @@ mod tests {
     #[test]
     fn an_origin_is_its_own_cell_corner_in_every_orientation() {
         for mode in WritingMode::ALL {
-            for transform in GlyphTransform::ALL {
+            for transform in CoordinateTransform::ALL {
                 let mut placed = glyph(0..3, 3 * EM, 5 * EM);
                 placed.writing_mode = mode;
                 placed.transform = transform;
@@ -1314,7 +1310,7 @@ mod tests {
         assert!(cell.contains(Point::from_fixed(EM, EM)));
         assert!(!cell.contains(Point::from_fixed(EM + 1, 0)));
         assert_eq!(
-            cell.union(Rect::from_fixed(2 * EM, 0, EM, EM)).as_26_6(),
+            cell.union(Rect::from_fixed(2 * EM, 0, EM, EM)).exact(),
             (0_i32, 0_i32, 3_i32 * EM, EM)
         );
     }
@@ -1498,9 +1494,9 @@ mod tests {
         fn a_caret_position_is_the_caret_without_its_thickness() {
             let horizontal =
                 caret_position(Rect::from_fixed(3, 5, 1, EM), WritingMode::HorizontalTb);
-            assert_eq!(horizontal.as_26_6(), (3_i32, 5_i32, 0_i32, EM));
+            assert_eq!(horizontal.exact(), (3_i32, 5_i32, 0_i32, EM));
             let vertical = caret_position(Rect::from_fixed(3, 5, EM, 1), WritingMode::VerticalRl);
-            assert_eq!(vertical.as_26_6(), (3_i32, 5_i32, EM, 0_i32));
+            assert_eq!(vertical.exact(), (3_i32, 5_i32, EM, 0_i32));
         }
     }
 
@@ -1523,7 +1519,7 @@ mod tests {
             let mut layout = broken.clone();
             layout.diagnostics = vec![crate::result::Diagnostic {
                 code: "layout.overfull",
-                severity: crate::DiagnosticSeverity::Warning,
+                severity: crate::Severity::Warning,
                 range: Some(range.clone()),
                 message: "the line holds more than its measure",
                 jlreq: Some("3.8.1"),

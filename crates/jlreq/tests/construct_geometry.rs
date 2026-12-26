@@ -27,11 +27,13 @@
 mod boundary_support;
 mod condition_support;
 mod equality_support;
+mod exact_support;
 mod options_support;
 
 use boundary_support::FixtureError;
 use condition_support::ensure;
 use equality_support::ensure_eq;
+use exact_support::Exact as _;
 use options_support::layout_options;
 
 use std::sync::Arc;
@@ -76,7 +78,7 @@ fn a_warichu_is_half_size_and_fills_the_em_its_line_reserved()
 
         let line = &layout.lines()[0];
         ensure_eq!(
-            line.block_extent_fixed().units(),
+            line.block_extent_26_6().units(),
             EM,
             "{mode:?}: a warichu takes the space of one line"
         );
@@ -88,14 +90,14 @@ fn a_warichu_is_half_size_and_fills_the_em_its_line_reserved()
                 let range = glyph.source_range();
                 range.start >= 9 && range.end <= 15
             })
-            .map(|glyph| glyph.cell_bounds().as_26_6())
+            .map(|glyph| glyph.cell_bounds().exact())
             .collect();
         ensure_eq!(placed, lanes, "{mode:?}");
 
         for glyph in line.glyphs() {
             let inside = glyph.source_range().start >= 9 && glyph.source_range().end <= 15;
             ensure_eq!(
-                glyph.font_size_fixed().units(),
+                glyph.font_size_26_6().units(),
                 if inside { EM / 2 } else { EM },
                 "{mode:?}: {:?}",
                 glyph.source_range()
@@ -127,7 +129,7 @@ fn a_tate_chu_yoko_run_is_centered_in_its_line_at_every_member_count()
         let run = members * EM;
         let extent = EM.max(run);
         ensure_eq!(
-            line.block_extent_fixed().units(),
+            line.block_extent_26_6().units(),
             extent,
             "{members} member(s): the line is as wide as the run needs"
         );
@@ -135,10 +137,10 @@ fn a_tate_chu_yoko_run_is_centered_in_its_line_at_every_member_count()
         let cells: Vec<(i32, i32)> = line
             .glyphs()
             .iter()
-            .filter(|glyph| glyph.transform() == jlreq::GlyphTransform::TateChuYoko)
+            .filter(|glyph| glyph.transform() == jlreq::CoordinateTransform::TateChuYoko)
             .map(|glyph| {
-                let (x, _, width, _) = glyph.cell_bounds().as_26_6();
-                (x, x + width)
+                let cell = glyph.cell_bounds();
+                (cell.x_26_6(), cell.x_26_6() + cell.width_26_6())
             })
             .collect();
         ensure_eq!(cells.len(), count, "{members} member(s)");
@@ -172,7 +174,7 @@ fn a_furiwake_fills_the_columns_its_line_reserved() -> Result<(), Box<dyn std::e
 
         let line = &layout.lines()[0];
         ensure_eq!(
-            (line.origin().y_26_6(), line.block_extent_fixed().units()),
+            (line.origin().y_26_6(), line.block_extent_26_6().units()),
             (0, reserved),
             "{columns} columns: the line reserves an em per column"
         );
@@ -184,7 +186,7 @@ fn a_furiwake_fills_the_columns_its_line_reserved() -> Result<(), Box<dyn std::e
                 let range = glyph.source_range();
                 range.start >= 6 && range.end <= 18
             })
-            .map(|glyph| glyph.cell_bounds().as_26_6().1)
+            .map(|glyph| glyph.cell_bounds().y_26_6())
             .collect();
         starts.sort_unstable();
         starts.dedup();
@@ -197,11 +199,9 @@ fn a_furiwake_fills_the_columns_its_line_reserved() -> Result<(), Box<dyn std::e
                     .iter()
                     .filter(|glyph| {
                         let range = glyph.source_range();
-                        range.start >= 6
-                            && range.end <= 18
-                            && glyph.cell_bounds().as_26_6().1 == *lane
+                        range.start >= 6 && range.end <= 18 && glyph.cell_bounds().y_26_6() == *lane
                     })
-                    .map(|glyph| glyph.cell_bounds().as_26_6().0)
+                    .map(|glyph| glyph.cell_bounds().x_26_6())
                     .min()
                     .unwrap_or_default()
             })
@@ -355,8 +355,8 @@ fn a_three_part_ruby_is_condensed_across_the_inline_axis() -> Result<(), Box<dyn
                 .collect();
             ensure_eq!(ruby.len(), 3, "{mode:?}: the reading is three clusters");
             for glyph in &ruby {
-                ensure_eq!(glyph.font_size_fixed().units(), EM / 2, "{mode:?}");
-                ensure_eq!(glyph.inline_size_fixed().units(), inline_em, "{mode:?}");
+                ensure_eq!(glyph.font_size_26_6().units(), EM / 2, "{mode:?}");
+                ensure_eq!(glyph.inline_size_26_6().units(), inline_em, "{mode:?}");
 
                 ensure!(
                     (glyph.inline_size() - f32::from(i16::try_from(inline_em)?) / 64.0).abs()
@@ -365,12 +365,11 @@ fn a_three_part_ruby_is_condensed_across_the_inline_axis() -> Result<(), Box<dyn
                     glyph.inline_size()
                 );
             }
-            ensure_eq!(ruby[0].cell_bounds().as_26_6(), expected, "{mode:?}");
+            ensure_eq!(ruby[0].cell_bounds().exact(), expected, "{mode:?}");
 
-            let (_, _, width, height) = ruby[0].cell_bounds().as_26_6();
             let along = match mode {
-                WritingMode::VerticalRl => height,
-                WritingMode::HorizontalTb => width,
+                WritingMode::VerticalRl => ruby[0].cell_bounds().height_26_6(),
+                WritingMode::HorizontalTb => ruby[0].cell_bounds().width_26_6(),
             };
             ensure_eq!(along, inline_em, "{mode:?}: the cell follows the advance");
             ensure!(jlreq::verify::inspect(&layout).is_sound(), "{mode:?}");
@@ -406,8 +405,8 @@ fn two_readings_in_one_document_can_be_set_at_two_sizes() -> Result<(), Box<dyn 
         .filter(|glyph| glyph.construct().is_some())
         .map(|glyph| {
             (
-                glyph.font_size_fixed().units(),
-                glyph.inline_size_fixed().units(),
+                glyph.font_size_26_6().units(),
+                glyph.inline_size_26_6().units(),
             )
         })
         .collect();

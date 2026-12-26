@@ -13,7 +13,6 @@ use crate::model::{Frame, Size, WritingMode};
 
 /// Attribution of a placed item to the caller's input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum PlacementOrigin {
     /// An ordinal in the shaped-text cluster slice.
     Cluster(usize),
@@ -23,7 +22,6 @@ pub enum PlacementOrigin {
 
 /// A local transform sufficient to draw vertical text and tate-chu-yoko.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum CoordinateTransform {
     /// No local transform.
     Identity,
@@ -31,6 +29,16 @@ pub enum CoordinateTransform {
     RotateClockwise,
     /// Keep a horizontal run upright inside vertical writing.
     TateChuYoko,
+}
+
+impl CoordinateTransform {
+    /// Every local transform a renderer can receive.
+    pub const ALL: [Self; 3] = {
+        match Self::Identity {
+            Self::Identity | Self::RotateClockwise | Self::TateChuYoko => {},
+        }
+        [Self::Identity, Self::RotateClockwise, Self::TateChuYoko]
+    };
 }
 
 /// One placed shaped cluster.
@@ -195,13 +203,22 @@ pub struct Line {
 
 /// Which side of a character's own advance a conditional space was taken off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum TrimSide {
     /// The space stood before the character: §3.1.2's half em before an opening bracket,
     /// and the leading quarter beside a middle dot.
     Before,
     /// The space stood after the character: §3.1.2's half em after a comma, a full stop or a closing bracket, and the trailing quarter beside a middle dot.
     After,
+}
+
+impl TrimSide {
+    /// Both sides of a character.
+    pub const ALL: [Self; 2] = {
+        match Self::Before {
+            Self::Before | Self::After => {},
+        }
+        [Self::Before, Self::After]
+    };
 }
 
 /// One conditional space the composer found inside a caller's advance and took out of it.
@@ -306,7 +323,6 @@ impl Line {
 
 /// Diagnostic severity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum Severity {
     /// Informational fallback or policy note.
     Info,
@@ -314,6 +330,16 @@ pub enum Severity {
     Warning,
     /// Output was preserved, but a requested constraint could not be satisfied.
     Error,
+}
+
+impl Severity {
+    /// Every diagnostic severity.
+    pub const ALL: [Self; 3] = {
+        match Self::Info {
+            Self::Info | Self::Warning | Self::Error => {},
+        }
+        [Self::Info, Self::Warning, Self::Error]
+    };
 }
 
 /// Every diagnostic this crate reports, each stated once with the one rule it cites.

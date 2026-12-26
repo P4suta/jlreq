@@ -39,7 +39,7 @@ fn half_base_size(layout: &TextLayout, source_start: usize) -> Result<BlockExten
     layout
         .glyphs()
         .find(|glyph| glyph.annotation().is_none() && glyph.source_range().start == source_start)
-        .map(|glyph| glyph.font_size_fixed().half_rounded_up())
+        .map(|glyph| glyph.font_size_26_6().half_rounded_up())
         .ok_or_else(|| FixtureError::Mismatch(format!("base glyph at {source_start} is missing")))
 }
 
@@ -108,7 +108,7 @@ fn associated_ruby_runs_inherit_their_own_base_font_and_features() -> Result<(),
         ensure(
             first.iter().all(|glyph| {
                 glyph.font_id() == &alpha
-                    && glyph.font_size_fixed() == first_size
+                    && glyph.font_size_26_6() == first_size
                     && glyph.variations() == [weight]
             }),
             format!("{kind:?}: first base style was not inherited"),
@@ -116,7 +116,7 @@ fn associated_ruby_runs_inherit_their_own_base_font_and_features() -> Result<(),
         ensure(
             second.iter().all(|glyph| {
                 glyph.font_id() == &beta
-                    && glyph.font_size_fixed() == second_size
+                    && glyph.font_size_26_6() == second_size
                     && glyph.variations() == [width]
             }),
             format!("{kind:?}: second base style was not inherited"),
@@ -236,13 +236,13 @@ fn every_annotation_sizes_itself_against_its_styled_base() -> Result<(), Fixture
                     format!("{annotation:?}: no annotation glyphs"),
                 )?;
                 for mark in marks {
-                    if mark.font_size_fixed() != base.font_size_fixed().half_rounded_up()
-                        || mark.inline_size_fixed() != base.inline_size_fixed().half_rounded_up()
+                    if mark.font_size_26_6() != base.font_size_26_6().half_rounded_up()
+                        || mark.inline_size_26_6() != base.inline_size_26_6().half_rounded_up()
                     {
                         failures.push(format!(
                             "{annotation:?}/{mode:?}/{scale:?}: base {:?}x{:?}, annotation {:?}x{:?}",
-                            base.inline_size_fixed(), base.font_size_fixed(),
-                            mark.inline_size_fixed(), mark.font_size_fixed(),
+                            base.inline_size_26_6(), base.font_size_26_6(),
+                            mark.inline_size_26_6(), mark.font_size_26_6(),
                         ));
                     }
                 }

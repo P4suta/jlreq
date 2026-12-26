@@ -39,7 +39,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         layout.line_index_at(hit.byte_offset())
     );
     if let Some(caret) = layout.caret_rect(hit.byte_offset(), hit.affinity()) {
-        println!("caret rect: {:?}", caret.as_26_6());
+        println!(
+            "caret: x {}, y {}, width {}, height {}",
+            caret.x(),
+            caret.y(),
+            caret.width(),
+            caret.height()
+        );
     }
 
     if let Some(next) = layout.next_visual_caret(hit.byte_offset(), hit.affinity()) {

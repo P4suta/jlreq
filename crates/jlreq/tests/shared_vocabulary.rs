@@ -14,18 +14,56 @@ fn same<Facade: 'static, Core: 'static>() -> bool {
 #[test]
 fn the_facade_shares_the_vocabulary_of_the_core() {
     assert!(same::<jlreq::Alignment, core::Alignment>());
+    assert!(same::<jlreq::CoordinateTransform, core::CoordinateTransform>());
     assert!(same::<jlreq::GridCounts, core::GridCounts>());
     assert!(same::<jlreq::RubyKind, core::RubyKind>());
     assert!(same::<jlreq::RubyRun, core::RubyRun>());
     assert!(same::<jlreq::ScriptPosition, core::ScriptPosition>());
+    assert!(same::<jlreq::Severity, core::Severity>());
     assert!(same::<jlreq::TabAlignment, core::TabAlignment>());
+    assert!(same::<jlreq::TrimSide, core::TrimSide>());
     assert!(same::<jlreq::Widow, core::Widow>());
     assert!(same::<jlreq::WritingMode, core::WritingMode>());
+}
+
+#[test]
+fn the_facade_keeps_the_transform_and_severity_without_conversion() {
+    let _: fn(&jlreq::GlyphPlacement) -> core::CoordinateTransform =
+        jlreq::GlyphPlacement::transform;
+    let _: fn(&jlreq::Diagnostic) -> core::Severity = jlreq::Diagnostic::severity;
+    let result = include_str!("../src/engine/result.rs");
+    let layout = include_str!("../src/engine/layout.rs");
+    assert!(result.contains("transform: placement.transform(),"));
+    assert!(result.contains("transform: attachment.transform(),"));
+    assert!(layout.contains("severity: diagnostic.severity(),"));
 }
 
 /// A new value of a closed enum stops this file from compiling until a name covers it.
 #[test]
 fn a_closed_enum_lists_every_value() {
+    let transforms = jlreq::CoordinateTransform::ALL.map(|transform| match transform {
+        jlreq::CoordinateTransform::Identity => "identity",
+        jlreq::CoordinateTransform::RotateClockwise => "rotate-clockwise",
+        jlreq::CoordinateTransform::TateChuYoko => "tate-chu-yoko",
+    });
+    assert_eq!(
+        transforms,
+        ["identity", "rotate-clockwise", "tate-chu-yoko"]
+    );
+
+    let severities = jlreq::Severity::ALL.map(|severity| match severity {
+        jlreq::Severity::Info => "info",
+        jlreq::Severity::Warning => "warning",
+        jlreq::Severity::Error => "error",
+    });
+    assert_eq!(severities, ["info", "warning", "error"]);
+
+    let trims = jlreq::TrimSide::ALL.map(|side| match side {
+        jlreq::TrimSide::Before => "before",
+        jlreq::TrimSide::After => "after",
+    });
+    assert_eq!(trims, ["before", "after"]);
+
     let modes = jlreq::WritingMode::ALL.map(|mode| match mode {
         jlreq::WritingMode::HorizontalTb => "horizontal",
         jlreq::WritingMode::VerticalRl => "vertical",

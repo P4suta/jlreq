@@ -59,7 +59,7 @@ fn a_comma_reports_the_half_em_that_was_already_inside_its_advance()
         "the trim names the comma's own document bytes, not a cluster ordinal"
     );
     ensure_eq!(
-        trim.amount(),
+        trim.amount_26_6(),
         EM / 2,
         "the advance in hand less the half em §3.1.2 calls the intrinsic width"
     );
@@ -70,7 +70,7 @@ fn a_comma_reports_the_half_em_that_was_already_inside_its_advance()
     );
     ensure_eq!(trim.jlreq(), "3.1.2");
 
-    ensure!((trim.amount_f32() - 16.0).abs() < f32::EPSILON);
+    ensure!((trim.amount() - 16.0).abs() < f32::EPSILON);
     Ok(())
 }
 
@@ -82,7 +82,7 @@ fn each_of_the_five_classes_is_trimmed_on_the_side_the_section_names()
     let seen: Vec<_> = line
         .trims()
         .iter()
-        .map(|trim| (trim.range(), trim.side(), trim.amount()))
+        .map(|trim| (trim.range(), trim.side(), trim.amount_26_6()))
         .collect();
     ensure_eq!(
         seen,

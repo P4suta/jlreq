@@ -22,7 +22,7 @@
 use unicode_bidi::{BidiInfo, Level};
 
 use super::{AtomicUnitOwner, Cell, GeometryOwner, visual_order};
-use crate::GlyphTransform;
+use crate::CoordinateTransform;
 use jlreq_core::{BlockOffset, InlineExtent, InlineOffset};
 
 /// The vectors, as the oracle wrote them: a line naming the columns, then one line of cells and what the models answer for it to a line.
@@ -128,7 +128,7 @@ fn line(cells: &[(u8, Option<usize>)]) -> Vec<Cell> {
                 Ok(accepted) => accepted,
                 Err(unicode_bidi::level::Error::OutOfRangeNumber) => Level::ltr(),
             },
-            transform: GlyphTransform::Identity,
+            transform: CoordinateTransform::Identity,
             construct,
             geometry_owner: construct.map(GeometryOwner),
             atomic_owner: construct.map(|owner| AtomicUnitOwner {

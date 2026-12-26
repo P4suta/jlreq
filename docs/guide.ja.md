@@ -47,16 +47,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     for glyph in layout.glyphs() {
         if let Some(font) = layout.font(glyph.font_id()) {
-            // レンダラーが1グリフを描くのに必要な情報一式:
+            let transform: jlreq::CoordinateTransform = glyph.transform();
+            let advance: jlreq::Displacement = glyph.advance();
             let _draw = (
                 font.bytes(),
                 font.face_index(),
                 glyph.glyph_id(),
                 glyph.draw_origin(),
-                glyph.font_size_fixed().units(),
+                glyph.font_size_26_6().units(),
                 glyph.variations(),
                 font.synthesis(),
-                glyph.transform(),
+                transform,
+                advance.x_26_6(),
+                advance.y_26_6(),
             );
         }
     }
@@ -137,7 +140,7 @@ advanceを足し合わせて位置を求めると、前者は同じアキを二�
 
 - `draw_origin`: シェーパーのオフセットを反映済みの物理描画原点（ベースラインではありません。
   上の「座標系」を参照）
-- `font_size` / `font_size_fixed`: シェーピングに用いた実効文字サイズ
+- `font_size` / `font_size_26_6`: シェーピングに用いた実効文字サイズ
 - `variations`: グローバル値、システムフォント既定値、span値をタグ単位で統合した軸
 - `FontResource::synthesis`: 可変軸では表せない合成太字と傾斜
 - `FontResource::metrics`: em比のascent/descent/x-height/cap height/下線位置と太さ。

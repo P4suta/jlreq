@@ -70,7 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 font.face_index(),
                 glyph.glyph_id(),
                 glyph.draw_origin(),
-                glyph.font_size_fixed().units(),
+                glyph.font_size_26_6().units(),
                 glyph.variations(),
                 font.synthesis(),
                 glyph.transform(),
@@ -84,7 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `TextLayout` owns every `FontResource` referenced by its glyphs.
 IDs can be sparse, so renderers resolve them with `TextLayout::font` instead of indexing a slice.
 Draw `glyph_id` at `draw_origin` using the returned size and effective variations.
-Apply the font's synthetic emboldening/skew followed by `GlyphTransform`.
+Apply the font's synthetic emboldening and skew before the `CoordinateTransform` that `glyph.transform()` returns.
 For decorations, `FontResource::metrics` supplies em-relative ascent and descent.
 It also supplies x-height, cap height, and underline geometry.
 The caller handles rasterization, GPU upload, PDF encoding, and drawing.
@@ -94,6 +94,10 @@ The same meaning applies to `TextLine::bounds` and `TextLayout::bounds`.
 Those boundaries include whitespace and annotation cells.
 For clipping and decorations, a rasterizer derives ink bounds from the selected outline and variations.
 
+Use `glyph.advance().x()` for the horizontal advance in layout units and `glyph.advance().x_26_6()` for the exact count of sixty-fourths of a unit.
+The same suffix gives exact lengths on rectangles, lines, trims, and regions.
+For example, `trim.amount()` returns an `f32` and `trim.amount_26_6()` returns an `i32`.
+
 ## Coordinate system
 
 Physical coordinates follow the screen: **+x is right and +y is down**.
@@ -102,7 +106,8 @@ The inline axis runs along a line, and the block axis runs from line to line.
 In `VerticalRl`, only the block axis runs backwards, so a later column has a smaller `x`.
 
 `GlyphPlacement::origin` is its cell's **inline-start, block-end** corner.
-The `draw_origin` adds the shaper's offset to that point.
+`origin()` returns a `Point`, while `advance()` and `offset()` each return a `Displacement`.
+`draw_origin()` adds the offset to the origin.
 Neither position is the baseline.
 An outline placed at the cell's block-end sits one descent too far along the block axis.
 `FontMetrics::descent` supplies the negative, em-relative correction:
@@ -363,6 +368,7 @@ just release-check  # every reversible acceptance gate; never publishes
 
 The [public API inventory](public-api.toml) records the frozen 0.1.x API.
 The [error reference](error-codes.md) describes stable failures and diagnostics.
+`Diagnostic::severity` returns the same `Severity` as the core.
 The [architecture](../ARCHITECTURE.md) and [security policy](../SECURITY.md) describe the design and resource bounds.
 The [release procedure](RELEASING.md) documents the release handoff.
 The [Japanese guide](guide.ja.md) provides more usage examples.
