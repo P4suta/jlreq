@@ -241,6 +241,17 @@ fn suppressing_one_page_label_leaves_the_other_in_place() {
 }
 
 #[test]
+fn page_objects_name_both_the_registration_and_the_placement() {
+    let module = include_str!("../src/region/page_plan.rs");
+    assert!(module.contains("pub struct Registered<T> {"));
+    assert!(module.contains("pub index: usize,"));
+    assert!(module.contains("pub item: T,"));
+    assert!(module.contains("pub struct RelativeIllustration {"));
+    assert!(module.contains("pub position: PagePosition,"));
+    assert!(module.contains("pub rule: super::IllustrationPosition,"));
+}
+
+#[test]
 fn the_blank_line_policy_reserves_a_trailing_empty_paragraph() {
     let grid = PageGrid::of_cells(8, 4, 3, 1).unwrap();
     let empty = ShapedText::new("", Size::square(8).unwrap(), Frame::FullEm, []).unwrap();

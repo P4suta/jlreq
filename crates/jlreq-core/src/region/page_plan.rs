@@ -78,6 +78,26 @@ pub struct PagePlan {
     keep_blanks: bool,
 }
 
+/// A placed item and the index that identifies its registration in the page plan.
+///
+/// Every fragment of a table and every line of a note retains the same registration index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Registered<T> {
+    /// Zero-based index in the registration order of the page plan.
+    pub index: usize,
+    /// The placed item.
+    pub item: T,
+}
+
+/// The physical position of an illustration and the rule for placing it near a reference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RelativeIllustration {
+    /// The origin of the illustration on its page.
+    pub position: PagePosition,
+    /// The placement rule for the illustration.
+    pub rule: super::IllustrationPosition,
+}
+
 /// A paragraph and the physical location and measure used for each line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PageLayout {

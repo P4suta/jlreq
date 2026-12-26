@@ -102,7 +102,8 @@ pub use region::{
     InlineHeading, LabelPosition, PageCursor, PageElement, PageElementKind, PageError, PageGrid,
     PageLabelPositions, PageLabels, PageLayout, PagePlan, PagePosition, ParallelNoteArea,
     ParallelNoteEdge, ParallelNoteLine, PlacedElement, Region, RegionPlan, RegionPlanBuilder,
-    SpanningHeading, TableFragment, UnplacedElement, WrappedIllustration, flow,
+    Registered, RelativeIllustration, SpanningHeading, TableFragment, UnplacedElement,
+    WrappedIllustration, flow,
 };
 pub use style::{Style, StyleBuilder, StyleError};
 
