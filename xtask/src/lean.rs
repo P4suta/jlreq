@@ -12405,14 +12405,19 @@ mod tests {
     fn parallel_area_reservations_use_the_complete_page_and_preserve_the_body_measure() {
         wire_rejects(&[
             (
+                "crates/jlreq-conformance/src/footnotes.rs",
+                &[
+                    (".with_orphan(minima.0)", ".with_orphan(minima.1)"),
+                    (".with_widow(minima.1)", ".with_widow(minima.0)"),
+                ],
+            ),
+            (
                 "crates/jlreq-conformance/src/validation.rs",
                 &[
                     ("page.get(\"parallel_area\")", "page.get(\"labels\")"),
                     ("\"invalid parallel note area\"", "\"invalid page labels\""),
-                    (
-                        "area.with_gaps(line, between)",
-                        "area.with_gaps(line, None)",
-                    ),
+                    (".with_line_gap(line)", ".with_note_gap(line)"),
+                    ("between.unwrap_or(line)", "line"),
                     (
                         "grid.with_parallel_area(area)",
                         "grid.with_parallel_area(other)",
