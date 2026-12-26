@@ -410,12 +410,36 @@ impl PagePlan {
         start == last || (empty && !self.keep_blanks)
     }
 
+    /// Set the preferred number of lines before a column break.
+    #[must_use]
+    pub const fn with_orphan(mut self, lines: u16) -> Self {
+        self.orphan = lines;
+        self
+    }
+
+    /// Set the preferred number of lines after a column break.
+    #[must_use]
+    pub const fn with_widow(mut self, lines: u16) -> Self {
+        self.widow = lines;
+        self
+    }
+
+    /// Preferred number of lines before a column break.
+    #[must_use]
+    pub const fn orphan(&self) -> u16 {
+        self.orphan
+    }
+
+    /// Preferred number of lines after a column break.
+    #[must_use]
+    pub const fn widow(&self) -> u16 {
+        self.widow
+    }
+
     /// Set the paragraph line counts preferred before and after a column break.
     #[must_use]
-    pub const fn with_minima(mut self, orphan: u16, widow: u16) -> Self {
-        self.orphan = orphan;
-        self.widow = widow;
-        self
+    pub const fn with_minima(self, orphan: u16, widow: u16) -> Self {
+        self.with_orphan(orphan).with_widow(widow)
     }
 
     /// Limit a half-open run of line slots in a zero-based absolute column.
@@ -492,10 +516,6 @@ impl PagePlan {
         } else {
             0
         }
-    }
-
-    pub(crate) const fn widow(&self) -> u16 {
-        self.widow
     }
 
     pub(crate) fn widow_cost(count: usize) -> Option<u128> {
