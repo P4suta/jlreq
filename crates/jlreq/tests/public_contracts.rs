@@ -53,20 +53,17 @@ fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let base = PageFormat::try_new(size, COUNTS).unwrap();
     assert_eq!(base.font_size(), size);
     let minima = |page: PageFormat| [page.orphan(), page.widow()];
-    let distances = |page: PageFormat| [page.line_gap().to_bits(), page.column_gap().to_bits()];
     assert_eq!(minima(base), [NonZeroU16::MIN; 2]);
     let orphan = NonZeroU16::new(2).unwrap();
     let widow = NonZeroU16::new(3).unwrap();
     let line = base.with_line_gap(1.25).unwrap();
-    assert_eq!(
-        distances(line),
-        [1.25_f32.to_bits(), base.column_gap().to_bits()]
-    );
+    assert_eq!(line.line_gap().to_bits(), 1.25_f32.to_bits());
+    assert_eq!(line.column_gap().to_bits(), base.column_gap().to_bits());
+    assert_eq!(line.with_line_gap(base.line_gap()).unwrap(), base);
     let column = base.with_column_gap(2.5).unwrap();
-    assert_eq!(
-        distances(column),
-        [base.line_gap().to_bits(), 2.5_f32.to_bits()]
-    );
+    assert_eq!(column.column_gap().to_bits(), 2.5_f32.to_bits());
+    assert_eq!(column.line_gap().to_bits(), base.line_gap().to_bits());
+    assert_eq!(column.with_column_gap(base.column_gap()).unwrap(), base);
     let gaps = line.with_column_gap(2.5).unwrap();
     assert_eq!(gaps, column.with_line_gap(1.25).unwrap());
     let before = gaps.with_orphan(orphan);
