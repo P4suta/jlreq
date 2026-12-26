@@ -149,6 +149,30 @@ impl Rect {
         self.height.to_f32()
     }
 
+    /// Exact left edge in 26.6 fixed point.
+    #[must_use]
+    pub const fn x_26_6(self) -> i32 {
+        self.x.raw()
+    }
+
+    /// Exact top edge in 26.6 fixed point.
+    #[must_use]
+    pub const fn y_26_6(self) -> i32 {
+        self.y.raw()
+    }
+
+    /// Exact width in 26.6 fixed point.
+    #[must_use]
+    pub const fn width_26_6(self) -> i32 {
+        self.width.raw()
+    }
+
+    /// Exact height in 26.6 fixed point.
+    #[must_use]
+    pub const fn height_26_6(self) -> i32 {
+        self.height.raw()
+    }
+
     /// Raw 26.6 components `(x, y, width, height)`.
     #[must_use]
     pub const fn as_26_6(self) -> (i32, i32, i32, i32) {
@@ -476,6 +500,18 @@ impl GlyphPlacement {
         to_f32(raw_inline_extent(self.inline_size))
     }
 
+    /// Exact form of [`Self::font_size`].
+    #[must_use]
+    pub const fn font_size_26_6(&self) -> jlreq_core::BlockExtent {
+        self.font_size
+    }
+
+    /// Exact form of [`Self::inline_size`].
+    #[must_use]
+    pub const fn inline_size_26_6(&self) -> jlreq_core::InlineExtent {
+        self.inline_size
+    }
+
     /// Effective variable-font settings used for shaping.
     ///
     /// The backing slice is shared by glyphs with the same resolved style.
@@ -720,6 +756,18 @@ impl TextLine {
     #[must_use]
     pub fn block_extent(&self) -> f32 {
         to_f32(raw_block_extent(self.block_extent))
+    }
+
+    /// Exact form of [`Self::inline_extent`].
+    #[must_use]
+    pub const fn inline_extent_26_6(&self) -> jlreq_core::InlineExtent {
+        self.inline_extent
+    }
+
+    /// Exact form of [`Self::block_extent`].
+    #[must_use]
+    pub const fn block_extent_26_6(&self) -> jlreq_core::BlockExtent {
+        self.block_extent
     }
 
     /// Inline-axis demand in signed 26.6 fixed point.
