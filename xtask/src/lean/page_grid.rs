@@ -3270,13 +3270,18 @@ impl PlacedIllustration {
             });
         let mut placed = vec![None; images.len()];
         for result in results {
-            for &(index, position) in result.illustrations() {
-                let &(id, pic) = wrapped.get(index)?;
-                *placed.get_mut(id)? = Some(Self::place(pic, position, mode, None));
+            for image in result.illustrations() {
+                let &(id, pic) = wrapped.get(image.index)?;
+                *placed.get_mut(id)? = Some(Self::place(pic, image.item, mode, None));
             }
-            for &(index, position, kind) in result.relative_illustrations() {
-                let &(id, pic) = relative.get(index)?;
-                *placed.get_mut(id)? = Some(Self::place(pic, position, mode, Some(kind)));
+            for image in result.relative_illustrations() {
+                let &(id, pic) = relative.get(image.index)?;
+                *placed.get_mut(id)? = Some(Self::place(
+                    pic,
+                    image.item.position,
+                    mode,
+                    Some(image.item.rule),
+                ));
             }
         }
         let mut ordered = placed.into_iter().collect::<Option<Vec<_>>>()?;
@@ -3820,24 +3825,24 @@ impl Rows {
                 source,
             });
         }
-        for &(id, placement) in layout.footnotes().iter().chain(layout.sidenotes()) {
+        for note in layout.footnotes().iter().chain(layout.sidenotes()) {
             let FootnotePlacement::Note {
                 index,
                 position,
                 rule,
-            } = placement
+            } = note.item
             else {
                 return Err(incomplete_page());
             };
             let line = notes
-                .get_mut(id)
+                .get_mut(note.index)
                 .and_then(|item| item.lines.get_mut(index))
                 .and_then(Option::take)
                 .ok_or_else(incomplete_page)?;
             self.0.push(Row {
                 line,
                 position,
-                source: Source::Margin(id, rule),
+                source: Source::Margin(note.index, rule),
             });
         }
         Ok(())
@@ -6533,14 +6538,14 @@ impl PagePlan {
                 } else {
                     &mut page.footnotes
                 };
-                notes.push((
-                    source.id,
-                    FootnotePlacement::Note {
+                notes.push(Registered {
+                    index: source.id,
+                    item: FootnotePlacement::Note {
                         index: address.row,
                         position,
                         rule,
                     },
-                ));
+                });
             }
         }
         Some(())
@@ -6892,7 +6897,7 @@ impl<'a> Contents<'a> {
                 offsets.push(i);
             }
         }
-        for &(source, item) in results
+        for note in results
             .iter()
             .flat_map(|layout| layout.footnotes().iter().chain(layout.sidenotes()))
         {
@@ -6900,12 +6905,12 @@ impl<'a> Contents<'a> {
                 index,
                 position,
                 rule,
-            } = item
+            } = note.item
             else {
                 return Err("missing placed note".into());
             };
             let global = offsets
-                .get(source)
+                .get(note.index)
                 .and_then(|i| i.checked_add(index))
                 .ok_or("invalid footnote index")?;
             if global != parts.len() {
@@ -7417,13 +7422,12 @@ fn first_oversize_illustration<'a>(grid: PageGrid, figures: &[FigureInput<'a>]) 
 }
 
 pub(super) fn paginate(input: &DocumentInput<'_>, geometry: &Value) -> Result<Value, RunError> {
-    let (grid, _, minima) = input.grid.ok_or("missing page grid")?;
+    let (grid, _, (orphan, widow)) = input.grid.ok_or("missing page grid")?;
     if let Some(id) = first_oversize_illustration(grid, &input.figures) {
         return Ok(refusal(id, "layout.illustration-does-not-fit", 0..0));
     }
-    let mut plan = jlreq_core::PagePlan::new(grid)
-        .with_orphan(minima.0)
-        .with_widow(minima.1);
+    let base = jlreq_core::PagePlan::new(grid);
+    let mut plan = base.with_orphan(orphan).with_widow(widow);
     let mut paragraphs = Vec::new();
     let mut indexes = BTreeMap::new();
     for (index, block) in input.blocks.iter().enumerate() {
@@ -7610,12 +7614,17 @@ impl PageRows {
         Ok(())
     }
 
-    fn table(&mut self, table: &TableInput<'_>, group: &[(usize, jlreq_core::TableFragment)]) {
+    fn table(
+        &mut self,
+        table: &TableInput<'_>,
+        group: &[jlreq_core::Registered<jlreq_core::TableFragment>],
+    ) {
         let mut previous = None;
         let mut parts = group.iter().peekable();
-        while let Some((_, part)) = parts.next() {
+        while let Some(entry) = parts.next() {
+            let part = &entry.item;
             let current = part.position();
-            let next = parts.peek().map(|(_, later)| later.position());
+            let next = parts.peek().map(|later| later.item.position());
             self.rows.push(fragment_row(
                 table,
                 part,
@@ -7680,24 +7689,27 @@ impl PageRows {
             .ok_or("missing line")?;
         let mut figures = result.illustrations().iter().peekable();
         let mut plates = result.relative_illustrations().iter().peekable();
-        let mut tables = result.tables().chunk_by(|a, b| a.0 == b.0).peekable();
+        let mut tables = result
+            .tables()
+            .chunk_by(|a, b| a.index == b.index)
+            .peekable();
         for (n, ((line, body), (position, measure))) in lines
             .iter()
             .zip(result.layout().lines())
             .zip(result.positions().iter().zip(result.measures()))
             .enumerate()
         {
-            while let Some((row, at)) = take_row(&mut figures, |&(index, at)| {
+            while let Some((row, at)) = take_row(&mut figures, |image| {
                 let (anchor, item, wrap) = self
                     .wrapped
-                    .get(index)
+                    .get(image.index)
                     .and_then(|i| input.figures.get(*i))
                     .ok_or("missing illustration")?;
                 if anchor.target != id || !body.range().contains(&anchor.byte) {
                     return Ok(None);
                 }
                 let (side, _) = wrap.as_ref().ok_or("missing side")?;
-                Ok(Some((illustration(anchor, item.size(), side), at)))
+                Ok(Some((illustration(anchor, item.size(), side), image.item)))
             })? {
                 self.record_figure(row, at)?;
             }
@@ -7707,21 +7719,24 @@ impl PageRows {
             if block.heading.is_some() && n.checked_add(1) != Some(lines.len()) {
                 continue;
             }
-            while let Some((row, at)) = take_row(&mut plates, |&(index, at, kind)| {
+            while let Some((row, at)) = take_row(&mut plates, |image| {
                 let pic = self
                     .relative
-                    .get(index)
+                    .get(image.index)
                     .and_then(|i| input.figures.get(*i))
                     .ok_or("missing picture")?;
                 if pic.0.target != id || pic.0.byte >= body.range().end {
                     return Ok(None);
                 }
-                Ok(Some((figure_row(pic, kind)?, at)))
+                Ok(Some((
+                    figure_row(pic, image.item.rule)?,
+                    image.item.position,
+                )))
             })? {
                 self.record_figure(row, at)?;
             }
             while let Some((table, parts)) = take_row(&mut tables, |group| {
-                let &(index, _) = group.first().ok_or("missing table part")?;
+                let index = group.first().ok_or("missing table part")?.index;
                 let table = input.tables.get(index).ok_or("missing table")?;
                 if table.mark.target != id || !body.range().contains(&table.mark.byte) {
                     return Ok(None);

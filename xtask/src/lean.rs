@@ -11139,16 +11139,18 @@ mod tests {
 
     #[test]
     fn wire_rows_preserve_the_registration_and_placement_of_each_item() {
-        let root = workspace_root().expect("workspace");
-        let tree = Tree::load(&root).expect("tracked sources");
-        let wire = tree
-            .text("crates/jlreq-conformance/src/footnotes.rs")
-            .unwrap();
-        assert!(wire.contains(".get(note.index)"));
-        assert!(wire.contains("a.index == b.index"));
-        assert!(wire.contains("later.item.position()"));
-        assert!(wire.contains("figure_row(pic, image.item.rule)?"));
-        assert!(wire.contains("image.item.position"));
+        let wire = "crates/jlreq-conformance/src/footnotes.rs";
+        grid_rejects(&[
+            (wire, ".get(note.index)", ".get(0)"),
+            (wire, "a.index == b.index", "a.index != b.index"),
+            (wire, "later.item.position()", "part.position()"),
+            (
+                wire,
+                "image.item.rule)?",
+                "jlreq_core::IllustrationPosition::ColumnFoot)?",
+            ),
+            (wire, "image.item.position,", "*position,"),
+        ]);
     }
 
     #[test]
@@ -12457,8 +12459,8 @@ mod tests {
             (
                 "crates/jlreq-conformance/src/footnotes.rs",
                 &[
-                    (".with_orphan(minima.0)", ".with_orphan(minima.1)"),
-                    (".with_widow(minima.1)", ".with_widow(minima.0)"),
+                    (".with_orphan(orphan)", ".with_orphan(widow)"),
+                    (".with_widow(widow)", ".with_widow(orphan)"),
                 ],
             ),
             (
