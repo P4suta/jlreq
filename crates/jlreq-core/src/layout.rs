@@ -31,6 +31,16 @@ pub enum CoordinateTransform {
     TateChuYoko,
 }
 
+impl CoordinateTransform {
+    /// Every local transform a renderer can receive.
+    pub const ALL: [Self; 3] = {
+        match Self::Identity {
+            Self::Identity | Self::RotateClockwise | Self::TateChuYoko => {},
+        }
+        [Self::Identity, Self::RotateClockwise, Self::TateChuYoko]
+    };
+}
+
 /// One placed shaped cluster.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClusterPlacement {
@@ -201,6 +211,16 @@ pub enum TrimSide {
     After,
 }
 
+impl TrimSide {
+    /// Both sides of a character.
+    pub const ALL: [Self; 2] = {
+        match Self::Before {
+            Self::Before | Self::After => {},
+        }
+        [Self::Before, Self::After]
+    };
+}
+
 /// One conditional space the composer found inside a caller's advance and took out of it.
 ///
 /// [ADR 0017](https://github.com/34dipity/jlreq/blob/main/docs/adr/0017-normalized-line-geometry.md) decides that composition works in one geometry — the specification's, in which the five punctuation classes §3.1.2 names occupy half an em and every conditional space is explicit at a boundary.
@@ -310,6 +330,16 @@ pub enum Severity {
     Warning,
     /// Output was preserved, but a requested constraint could not be satisfied.
     Error,
+}
+
+impl Severity {
+    /// Every diagnostic severity.
+    pub const ALL: [Self; 3] = {
+        match Self::Info {
+            Self::Info | Self::Warning | Self::Error => {},
+        }
+        [Self::Info, Self::Warning, Self::Error]
+    };
 }
 
 /// Every diagnostic this crate reports, each stated once with the one rule it cites.

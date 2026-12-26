@@ -14,6 +14,8 @@ fn same<Facade: 'static, Core: 'static>() -> bool {
 #[test]
 fn the_facade_shares_the_vocabulary_of_the_core() {
     assert!(same::<jlreq::Alignment, core::Alignment>());
+    assert!(same::<jlreq::GlyphTransform, core::CoordinateTransform>());
+    assert!(same::<jlreq::DiagnosticSeverity, core::Severity>());
     assert!(same::<jlreq::GridCounts, core::GridCounts>());
     assert!(same::<jlreq::RubyKind, core::RubyKind>());
     assert!(same::<jlreq::RubyRun, core::RubyRun>());

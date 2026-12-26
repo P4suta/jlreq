@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use icu_segmenter::options::{SentenceBreakInvariantOptions, WordBreakInvariantOptions};
 use icu_segmenter::{GraphemeClusterSegmenter, SentenceSegmenter, WordSegmenter};
+pub use jlreq_core::{CoordinateTransform as GlyphTransform, Severity as DiagnosticSeverity};
 
 use crate::units::{
     Fixed26_6, finite, fixed_difference, fixed_sum, partition_fixed_interval, raw_block_extent,
@@ -304,22 +305,6 @@ impl FlowRect {
     }
 }
 
-/// Local transform a renderer applies around a glyph origin.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum GlyphTransform {
-    /// No rotation.
-    Identity,
-    /// Rotate a horizontal glyph clockwise in vertical text.
-    RotateClockwise,
-    /// Keep a short horizontal run upright inside vertical text.
-    TateChuYoko,
-}
-
-impl GlyphTransform {
-    test_unit_variants!(pub(crate) const ALL = [Identity, RotateClockwise, TateChuYoko]);
-}
-
 /// Annotation stream attribution for a glyph not stored in the main source string.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AnnotationSource {
@@ -583,18 +568,6 @@ impl GlyphPlacement {
             (self.offset_x, self.offset_y),
         ]
     }
-}
-
-/// Severity of a recoverable layout diagnostic.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum DiagnosticSeverity {
-    /// Informational fallback or policy note.
-    Info,
-    /// Complete output whose quality or fit deserves attention.
-    Warning,
-    /// A requested constraint was not satisfied, but all input was preserved.
-    Error,
 }
 
 /// Recoverable, positioned issue accompanying a complete layout.
