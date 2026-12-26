@@ -193,6 +193,12 @@ fn page_plan_keeps_the_two_sides_of_a_column_break_independent() {
     let zero = both.with_orphan(0).with_widow(0);
     assert_eq!(zero.orphan(), 0);
     assert_eq!(zero.widow(), 0);
+    let first = zero.with_orphan(u16::MAX);
+    assert_eq!(first.orphan(), u16::MAX);
+    assert_eq!(first.widow(), 0);
+    let last = first.with_orphan(0).with_widow(u16::MAX);
+    assert_eq!(last.orphan(), 0);
+    assert_eq!(last.widow(), u16::MAX);
 }
 
 #[test]

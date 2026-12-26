@@ -389,7 +389,9 @@ pub(super) fn paginate(input: &DocumentInput<'_>, geometry: &Value) -> Result<Va
     if let Some(id) = first_oversize_illustration(grid, &input.figures) {
         return Ok(refusal(id, "layout.illustration-does-not-fit", 0..0));
     }
-    let mut plan = jlreq_core::PagePlan::new(grid).with_minima(minima.0, minima.1);
+    let mut plan = jlreq_core::PagePlan::new(grid)
+        .with_orphan(minima.0)
+        .with_widow(minima.1);
     let mut paragraphs = Vec::new();
     let mut indexes = BTreeMap::new();
     for (index, block) in input.blocks.iter().enumerate() {

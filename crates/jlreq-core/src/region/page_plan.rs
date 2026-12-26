@@ -436,12 +436,6 @@ impl PagePlan {
         self.widow
     }
 
-    /// Set the paragraph line counts preferred before and after a column break.
-    #[must_use]
-    pub const fn with_minima(self, orphan: u16, widow: u16) -> Self {
-        self.with_orphan(orphan).with_widow(widow)
-    }
-
     /// Limit a half-open run of line slots in a zero-based absolute column.
     /// Overlapping bands use the smallest measure.
     ///
