@@ -168,22 +168,10 @@ impl Region {
         to_f32(raw_block_extent(self.block_extent))
     }
 
-    /// The same value in 26.6 fixed point.
-    #[must_use]
-    pub const fn block_extent_fixed(&self) -> jlreq_core::BlockExtent {
-        self.block_extent
-    }
-
     /// What the plan gave this region.
     #[must_use]
     pub fn offered(&self) -> f32 {
         to_f32(raw_block_extent(self.offered))
-    }
-
-    /// The same value in 26.6 fixed point.
-    #[must_use]
-    pub const fn offered_fixed(&self) -> jlreq_core::BlockExtent {
-        self.offered
     }
 
     /// Exact form of [`Self::block_extent`].

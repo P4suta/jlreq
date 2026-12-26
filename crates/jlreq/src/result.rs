@@ -213,17 +213,6 @@ impl Rect {
         self.height.raw()
     }
 
-    /// Raw 26.6 components `(x, y, width, height)`.
-    #[must_use]
-    pub const fn as_26_6(self) -> (i32, i32, i32, i32) {
-        (
-            self.x.raw(),
-            self.y.raw(),
-            self.width.raw(),
-            self.height.raw(),
-        )
-    }
-
     /// Whether the point lies in this rectangle, edges included.
     ///
     /// Every rectangle this crate returns is a layout cell, and cells meet edge to edge, so a point on a shared edge belongs to both.
@@ -698,12 +687,6 @@ impl Trim {
         to_f32(self.amount)
     }
 
-    /// The same amount as an `f32`, for arithmetic a renderer does in its own space.
-    #[must_use]
-    pub fn amount_f32(&self) -> f32 {
-        self.amount()
-    }
-
     /// Exact form of [`Self::amount`], for adding it back to a cell of the line.
     #[must_use]
     pub const fn amount_26_6(&self) -> i32 {
@@ -779,6 +762,9 @@ impl TextLine {
     }
 
     /// Exact form of [`Self::inline_extent`].
+    ///
+    /// Compare exact values to compare two layouts, or a line with a cell of its own glyphs.
+    /// The `f32` forms are for the arithmetic of a renderer.
     #[must_use]
     pub const fn inline_extent_26_6(&self) -> jlreq_core::InlineExtent {
         self.inline_extent
@@ -787,22 +773,6 @@ impl TextLine {
     /// Exact form of [`Self::block_extent`].
     #[must_use]
     pub const fn block_extent_26_6(&self) -> jlreq_core::BlockExtent {
-        self.block_extent
-    }
-
-    /// Inline-axis demand in signed 26.6 fixed point.
-    ///
-    /// Everything else that carries geometry offers its exact units —
-    /// [`Point::x_26_6`], [`Rect::as_26_6`], [`GlyphPlacement::font_size_fixed`] — because comparing a layout against another layout, or against a cell this crate returned, is comparing integers.
-    /// The `f32` forms are for arithmetic a renderer does in its own space.
-    #[must_use]
-    pub const fn inline_extent_fixed(&self) -> jlreq_core::InlineExtent {
-        self.inline_extent
-    }
-
-    /// Block-axis demand in signed 26.6 fixed point.
-    #[must_use]
-    pub const fn block_extent_fixed(&self) -> jlreq_core::BlockExtent {
         self.block_extent
     }
 

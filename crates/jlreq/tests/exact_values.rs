@@ -38,22 +38,11 @@ fn definitions(source: &str, names: &[&str]) -> usize {
 }
 
 #[test]
-fn a_placement_has_one_name_for_each_value() {
-    let names = [
-        "fn x(&self)",
-        "fn y(&self)",
-        "fn advance_x(",
-        "fn advance_y(",
-        "fn offset_x(",
-        "fn offset_y(",
-        "fn font_size_fixed(",
-        "fn inline_size_fixed(",
-        "fn geometry_26_6(",
-        "GlyphPlacement::x)",
-    ];
+fn a_result_has_one_name_for_each_value() {
+    let names = ["_fixed(&self)", "fn as_26_6(", "fn amount_f32("];
     let sources = [
         include_str!("../src/result.rs"),
-        include_str!("../examples/paragraph_styles.rs"),
+        include_str!("../src/flow.rs"),
     ];
     assert_eq!(sources.map(|source| definitions(source, &names)), [0; 2]);
 }
