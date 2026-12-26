@@ -78,6 +78,36 @@ impl PageFormat {
         }
     }
 
+    /// Set the space between adjacent lines and keep the column gap.
+    ///
+    /// # Errors
+    ///
+    /// The gap must be finite and nonnegative, and the page must fit the coordinate range.
+    pub fn with_line_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        self.gaps(
+            block_extent(non_negative(gap, OptionKind::LineGap)?),
+            self.grid.column_gap(),
+        )
+    }
+
+    /// Set the space between adjacent columns and keep the line gap.
+    ///
+    /// # Errors
+    ///
+    /// The gap must be finite and nonnegative, and the page must fit the coordinate range.
+    pub fn with_column_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        self.gaps(
+            self.grid.line_gap(),
+            inline_extent(non_negative(gap, OptionKind::ColumnGap)?),
+        )
+    }
+
+    /// Space between adjacent lines in physical units.
+    #[must_use]
+    pub fn line_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.grid.line_gap()))
+    }
+
     /// Set the space between adjacent lines and between adjacent columns.
     ///
     /// # Errors
