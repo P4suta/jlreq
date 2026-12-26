@@ -26,10 +26,12 @@ fn the_facade_shares_the_vocabulary_of_the_core() {
 }
 
 #[test]
-fn the_facade_keeps_the_transform_without_conversion() {
+fn the_facade_keeps_the_transform_and_severity_without_conversion() {
     let result = include_str!("../src/engine/result.rs");
+    let layout = include_str!("../src/engine/layout.rs");
     assert!(result.contains("transform: placement.transform(),"));
     assert!(result.contains("transform: attachment.transform(),"));
+    assert!(layout.contains("severity: diagnostic.severity(),"));
 }
 
 /// A new value of a closed enum stops this file from compiling until a name covers it.

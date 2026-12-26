@@ -21,8 +21,7 @@ use super::preparation::{
     emphasis_size, resolved_variations, validate_call,
 };
 use super::result::{
-    LineMapping, advance_block, diagnostic_severity, map_core_lines, next_paragraph_block_offset,
-    ranges_overlap,
+    LineMapping, advance_block, map_core_lines, next_paragraph_block_offset, ranges_overlap,
 };
 use super::shaping::{
     ShapedRun, SpanText, aggregate_run, script_class, sentence_boundaries, shape_direction,
@@ -30,9 +29,9 @@ use super::shaping::{
 use crate::document::DocumentConstruct;
 use crate::trace::{DocumentTrace, Fact, RunDirection, Script, Site};
 use crate::{
-    Alignment, BaseDirection, Diagnostic, DiagnosticSeverity, Document, DocumentBuilder, FontId,
-    FontLibrary, FontResource, FontVariation, LayoutError, LayoutOptions, OpenTypeFeature, Point,
-    Resource, SpanStyle, TextLayout, TextLine, WritingMode,
+    Alignment, BaseDirection, Diagnostic, Document, DocumentBuilder, FontId, FontLibrary,
+    FontResource, FontVariation, LayoutError, LayoutOptions, OpenTypeFeature, Point, Resource,
+    Severity, SpanStyle, TextLayout, TextLine, WritingMode,
 };
 
 #[cfg(kani)]
@@ -820,7 +819,7 @@ impl LayoutEngine {
             if missing {
                 call.diagnostics.push(Diagnostic {
                     code: "font.missing-glyph",
-                    severity: DiagnosticSeverity::Warning,
+                    severity: Severity::Warning,
                     range: Some(diagnostic_range.clone().unwrap_or(global)),
                     message: "no fallback face covers the complete grapheme; primary .notdef was retained",
                     jlreq: None,
@@ -1853,8 +1852,7 @@ impl LayoutState<'_> {
         for diagnostic in core_layout.diagnostics() {
             self.call.diagnostics.push(Diagnostic {
                 code: diagnostic.code(),
-
-                severity: diagnostic_severity(diagnostic.severity()),
+                severity: diagnostic.severity(),
                 range: diagnostic
                     .range()
                     .map(|range| document_bytes(&range, segment.content.start))
@@ -2048,7 +2046,7 @@ fn report_unknown_families(
             call.reported_families.insert(family.clone());
             call.diagnostics.push(Diagnostic {
                         code: "font.unknown-family",
-                        severity: DiagnosticSeverity::Warning,
+                        severity: Severity::Warning,
                         range: Some(range.clone()),
                         message:
                             "no registered face declares the requested family; the library fallback order was used",

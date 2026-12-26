@@ -19,8 +19,8 @@ use crate::units::{
     raw_inline_offset, raw_sum,
 };
 use crate::{
-    AnnotationSource, CoordinateTransform, DiagnosticSeverity, GlyphPlacement, LayoutError,
-    LayoutOptions, Point, Rect, TextLine, Trim, WritingMode,
+    AnnotationSource, CoordinateTransform, GlyphPlacement, LayoutError, LayoutOptions, Point, Rect,
+    TextLine, Trim, WritingMode,
 };
 
 /// `visual_order` held to the Lean models its theorems are about, row by row over the vectors those models wrote (`proofs/lean/README.md`).
@@ -1069,14 +1069,6 @@ pub(super) fn next_paragraph_block_offset(
 
 pub(super) const fn ranges_overlap(left: &Range<usize>, right: &Range<usize>) -> bool {
     left.start < right.end && right.start < left.end
-}
-
-pub(super) const fn diagnostic_severity(value: jlreq_core::Severity) -> DiagnosticSeverity {
-    match value {
-        jlreq_core::Severity::Info => DiagnosticSeverity::Info,
-        jlreq_core::Severity::Warning => DiagnosticSeverity::Warning,
-        jlreq_core::Severity::Error => DiagnosticSeverity::Error,
-    }
 }
 
 #[cfg(test)]
