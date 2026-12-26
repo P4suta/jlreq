@@ -276,7 +276,7 @@ fn line(record: &mut Record, value: &TextLine) {
         record.label("trim");
         record.range(trim.range());
         record.signed(i64::from(trim.amount_26_6()));
-        float(record, trim.amount_f32());
+        float(record, trim.amount());
         record.text(lock::trim_side_name(trim.side()));
         record.text(trim.jlreq());
     }

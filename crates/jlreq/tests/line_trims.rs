@@ -70,7 +70,7 @@ fn a_comma_reports_the_half_em_that_was_already_inside_its_advance()
     );
     ensure_eq!(trim.jlreq(), "3.1.2");
 
-    ensure!((trim.amount_f32() - 16.0).abs() < f32::EPSILON);
+    ensure!((trim.amount() - 16.0).abs() < f32::EPSILON);
     Ok(())
 }
 
