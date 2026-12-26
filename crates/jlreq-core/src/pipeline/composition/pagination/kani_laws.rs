@@ -135,7 +135,7 @@ fn only_retained_empty_paragraphs_begin_a_line() {
     let current: usize = kani::any();
     let last: usize = kani::any();
     kani::assume(current <= last);
-    let plan = PagePlan::new(PageGrid::new(8, 4, 2, 1).expect("valid grid"));
+    let plan = PagePlan::new(PageGrid::of_cells(8, 4, 2, 1).expect("valid grid"));
     let pages = if keep { plan.with_blank_lines() } else { plan };
     let next = pages.ends_paragraph(current, last, empty);
     kani::assert(
@@ -165,7 +165,7 @@ fn a_body_split_after_carry_prices_the_existing_prefix_once() {
     use crate::axis::block_extent;
     use crate::region::PageGrid;
 
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("grid");
     let lines: usize = kani::any();
     let minimum: u16 = kani::any();
     let plan = PagePlan::new(grid).with_minima(minimum, 1);

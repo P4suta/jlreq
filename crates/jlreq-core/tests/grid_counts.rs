@@ -23,5 +23,5 @@ fn the_proofs_build_their_grids_through_the_helper() {
         include_str!("../src/pipeline/composition/pagination/kani_laws.rs"),
     ]
     .map(|source| source.matches("PageGrid::new(").count());
-    assert_eq!(calls, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2]);
+    assert_eq!(calls, [0; 14]);
 }

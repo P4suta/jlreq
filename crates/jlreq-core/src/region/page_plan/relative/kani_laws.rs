@@ -8,7 +8,7 @@ use crate::region::PageGrid;
 
 #[kani::proof]
 fn the_reference_space_excludes_the_gap_and_reserved_notes() {
-    let grid = PageGrid::new(8, 4, 10, 1)
+    let grid = PageGrid::of_cells(8, 4, 10, 1)
         .expect("grid")
         .with_gaps(block_extent(4), inline_extent(0))
         .expect("line gap");
