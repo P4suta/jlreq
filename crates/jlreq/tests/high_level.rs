@@ -487,6 +487,55 @@ fn all_typed_constructs_and_ruby_modes_are_automatically_shaped() -> Result<(), 
 }
 
 #[test]
+fn one_reading_per_base_survives_replay_and_wraps_in_both_modes() -> Result<(), Box<dyn Error>> {
+    let (fonts, _, _) = fixture_fonts()?;
+    let text = "前\n漢字";
+    let mut mono = DocumentBuilder::new(text);
+    mono.mono_ruby(4..10, ["かん", "じ"])?;
+    let mut jukugo = DocumentBuilder::new(text);
+    jukugo.jukugo_ruby(4..10, ["かん", "じ"].map(String::from))?;
+    let runs = [RubyRun::new(4..7, 0..6), RubyRun::new(7..10, 6..9)];
+    for (kind, document) in [
+        (RubyKind::Mono, mono.build()?),
+        (RubyKind::Jukugo, jukugo.build()?),
+    ] {
+        ensure_eq!(
+            document.construct(0),
+            Some(jlreq::InlineConstruct::Ruby {
+                kind,
+                base: 4..10,
+                annotation: "かんじ",
+                runs: &runs,
+                scale: None,
+            })
+        );
+        for mode in WritingMode::ALL {
+            let options = layout_options(16.0, 16.0)?.with_writing_mode(mode);
+            let bytes = jlreq::replay::write(&document, &options, &fonts);
+            let saved = jlreq::replay::read(&bytes)?;
+            ensure_eq!(saved.document(), &document);
+            let layout = jlreq::layout_document(saved.document(), &fonts, options)?;
+            ensure_eq!(
+                layout
+                    .lines()
+                    .iter()
+                    .map(jlreq::TextLine::range)
+                    .collect::<Vec<_>>(),
+                [0..3, 4..7, 7..10]
+            );
+            ensure!(
+                layout
+                    .diagnostics()
+                    .iter()
+                    .all(|item| item.code() != "layout.overfull")
+            );
+            ensure!(jlreq::verify::inspect(&layout).is_sound());
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn automatic_breaks_preserve_ruby_run_and_emphasis_boundaries() {
     let (fonts, _, _) = fixture_fonts().expect("valid fixture fonts");
     for mode in WritingMode::ALL {
