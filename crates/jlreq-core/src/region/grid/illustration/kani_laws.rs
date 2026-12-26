@@ -11,7 +11,7 @@ fn column_foot_includes_twice_the_overflow() {
     let room: i32 = kani::any();
     kani::assume(depth > 0);
     let size = Size::new(inline_extent(1), block_extent(depth)).expect("positive depth");
-    let page = PageGrid::new(i32::MAX, 1, 1, 1).expect("largest column");
+    let page = PageGrid::of_cells(i32::MAX, 1, 1, 1).expect("largest column");
     let result = Illustration::new(size).position(page, block_extent(room));
     let excess = i64::from(depth) - i64::from(room);
     let fit = i64::from(room) >= 2 * excess;
@@ -39,7 +39,7 @@ fn the_wrapped_strip_holds_whole_cells_and_preserves_the_gap() {
     let gap: i32 = kani::any();
     let count: i32 = kani::any();
     kani::assume(inline.is_positive() && count > 0);
-    let grid = PageGrid::new(9, 32, 20, 1).expect("positive");
+    let grid = PageGrid::of_cells(9, 32, 20, 1).expect("positive");
     let item = Illustration::new(Size::new(inline, block_extent(36)).expect("positive"));
     let result = item.wrap_with(grid, inline_extent(gap), count);
     let available = 288_i64 - i64::from(units) - i64::from(gap);
@@ -85,7 +85,7 @@ fn relative_bands_cover_their_space_and_displace_the_anchor_only_on_overflow() {
     kani::assume((1..=116).contains(&depth) && mark < 10);
     let n = usize::from(mark);
     let units = i32::from(depth);
-    let page = PageGrid::new(8, 4, 10, 1)
+    let page = PageGrid::of_cells(8, 4, 10, 1)
         .expect("grid")
         .with_gaps(block_extent(4), inline_extent(0))
         .expect("gaps");
@@ -146,7 +146,7 @@ fn positive_weights_compare_without_narrowing() {
     let outside: i32 = kani::any();
     let room: i32 = kani::any();
     let size = Size::new(inline_extent(1), block_extent(i32::MAX)).expect("full column");
-    let page = PageGrid::new(i32::MAX, 1, 1, 1).expect("largest column");
+    let page = PageGrid::of_cells(i32::MAX, 1, 1, 1).expect("largest column");
     let model = Illustration::new(size).with_weight(inside, outside);
     kani::assume((0..i32::MAX).contains(&room));
     let correct = match model {

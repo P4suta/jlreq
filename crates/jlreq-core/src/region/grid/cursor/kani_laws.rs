@@ -14,7 +14,7 @@ fn only_the_single_vertical_verso_can_end_with_a_heading() {
         WritingMode::HorizontalTb
     };
     let multiple: bool = kani::any();
-    let grid = PageGrid::new(8, 4, 5, if multiple { 2 } else { 1 }).expect("fixed grid");
+    let grid = PageGrid::of_cells(8, 4, 5, if multiple { 2 } else { 1 }).expect("fixed grid");
     let slot: i32 = kani::any();
     let span: i32 = kani::any();
     let ordinal: usize = kani::any();
@@ -64,7 +64,7 @@ fn a_heading_keeps_its_measured_edge() {
         WritingMode::HorizontalTb
     };
     let size = block_extent(depth);
-    let grid = PageGrid::new(16, 4, 3, 1)
+    let grid = PageGrid::of_cells(16, 4, 3, 1)
         .and_then(|grid| grid.with_gaps(block_extent(0), InlineExtent::zero()))
         .expect("solid grid");
     let heading = BlockHeading::new(3).expect("three lines");
@@ -91,7 +91,7 @@ fn a_heading_keeps_its_measured_edge() {
 
 #[kani::proof]
 fn closing_columns_have_the_smallest_height_that_fits() {
-    let grid = PageGrid::new(8, 3, 4, 3).expect("three columns");
+    let grid = PageGrid::of_cells(8, 3, 4, 3).expect("three columns");
     let slot: u8 = kani::any();
     let count: u8 = kani::any();
     let index: u8 = kani::any();
@@ -145,7 +145,7 @@ fn forced_starts_choose_the_first_permitted_boundary() {
     let slot: i32 = kani::any();
     kani::assume((0..=4).contains(&slot));
     let cursor = PageCursor {
-        grid: PageGrid::new(8, 4, 4, 2).expect("two columns"),
+        grid: PageGrid::of_cells(8, 4, 4, 2).expect("two columns"),
         mode: if kani::any() {
             WritingMode::VerticalRl
         } else {
@@ -185,7 +185,7 @@ fn forced_starts_choose_the_first_permitted_boundary() {
 fn a_heading_reservation_centers_both_measured_lines() {
     let a: i32 = kani::any();
     let b: i32 = kani::any();
-    let actual = PageGrid::new(8, 4, 5, 1)
+    let actual = PageGrid::of_cells(8, 4, 5, 1)
         .and_then(|grid| grid.with_gaps(block_extent(4), InlineExtent::zero()))
         .and_then(|grid| {
             BlockHeading::new(3)

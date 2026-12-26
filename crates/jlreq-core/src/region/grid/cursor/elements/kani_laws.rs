@@ -33,7 +33,7 @@ fn displacing_the_suffix_preserves_the_heading_and_body_order() {
     use super::{Illustration, PageElementKind};
     use crate::model::Size;
     let depth: i32 = 66;
-    let grid = PageGrid::new(8, 4, 10, 1)
+    let grid = PageGrid::of_cells(8, 4, 10, 1)
         .expect("grid")
         .with_gaps(block_extent(4), inline_extent(0))
         .expect("gap");
@@ -60,7 +60,7 @@ fn displacing_the_suffix_preserves_the_heading_and_body_order() {
 fn an_admitted_note_never_intersects_the_body() {
     let depth: i32 = kani::any();
     kani::assume(depth > 0);
-    let grid = PageGrid::new(8, 4, 6, 1)
+    let grid = PageGrid::of_cells(8, 4, 6, 1)
         .expect("grid")
         .with_gaps(block_extent(4), inline_extent(0))
         .expect("gap");
@@ -89,7 +89,7 @@ fn the_latest_free_origin_is_the_first_displaced_line() {
     use crate::model::Size;
     let depth: i32 = kani::any();
     kani::assume(depth > 0);
-    let grid = PageGrid::new(8, 4, 10, 1)
+    let grid = PageGrid::of_cells(8, 4, 10, 1)
         .expect("grid")
         .with_gaps(block_extent(4), inline_extent(0))
         .expect("gap");
