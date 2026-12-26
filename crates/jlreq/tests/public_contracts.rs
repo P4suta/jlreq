@@ -39,8 +39,12 @@ fn parallel_note_gaps_keep_the_other_distance() {
     assert_eq!(gaps, line.with_note_gap(2.75).unwrap());
     let area = gaps.with_clearance(3.5).unwrap();
     assert_eq!(area.clearance().map(f32::to_bits), Some(3.5_f32.to_bits()));
-    assert!(area.with_line_gap(-1.0).is_err());
-    assert!(area.with_note_gap(f32::NAN).is_err());
+    for error in [
+        area.with_line_gap(-1.0).unwrap_err(),
+        area.with_note_gap(f32::NAN).unwrap_err(),
+    ] {
+        assert_eq!(refused_option(&error), Some(OptionKind::LineGap));
+    }
 }
 
 #[test]
