@@ -105,7 +105,7 @@ fn a_note_line_and_its_reference_share_one_block_coordinate() {
         .expect("one cell")
         .with_clearance(inline_extent(0))
         .expect("no gap");
-    let grid = PageGrid::new(limit, 1, 1, 1)
+    let grid = PageGrid::of_cells(limit, 1, 1, 1)
         .expect("body cell")
         .with_parallel_area(area)
         .expect("room for one more unit");
@@ -152,7 +152,7 @@ fn the_fore_edge_moves_body_columns_by_the_full_reservation() {
     let even: bool = kani::any();
     let fore: bool = kani::any();
     let second: bool = kani::any();
-    let base = PageGrid::new(8, 3, 2, 2).expect("body");
+    let base = PageGrid::of_cells(8, 3, 2, 2).expect("body");
     let edge = if fore {
         ParallelNoteEdge::ForeEdge
     } else {
