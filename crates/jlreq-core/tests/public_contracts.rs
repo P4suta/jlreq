@@ -242,13 +242,22 @@ fn suppressing_one_page_label_leaves_the_other_in_place() {
 
 #[test]
 fn page_objects_name_both_the_registration_and_the_placement() {
-    let module = include_str!("../src/region/page_plan.rs");
-    assert!(module.contains("pub struct Registered<T> {"));
-    assert!(module.contains("pub index: usize,"));
-    assert!(module.contains("pub item: T,"));
-    assert!(module.contains("pub struct RelativeIllustration {"));
-    assert!(module.contains("pub position: PagePosition,"));
-    assert!(module.contains("pub rule: super::IllustrationPosition,"));
+    use core::any::TypeId;
+    use jlreq_core::{PageLayout, PagePosition, Registered, RelativeIllustration, TableFragment};
+
+    fn element<T: 'static>(_: fn(&PageLayout) -> &[T]) -> TypeId {
+        TypeId::of::<T>()
+    }
+
+    let note = TypeId::of::<Registered<FootnotePlacement>>();
+    let table = TypeId::of::<Registered<TableFragment>>();
+    let picture = TypeId::of::<Registered<PagePosition>>();
+    let relative = TypeId::of::<Registered<RelativeIllustration>>();
+    assert_eq!(element(PageLayout::tables), table);
+    assert_eq!(element(PageLayout::footnotes), note);
+    assert_eq!(element(PageLayout::sidenotes), note);
+    assert_eq!(element(PageLayout::illustrations), picture);
+    assert_eq!(element(PageLayout::relative_illustrations), relative);
 }
 
 #[test]

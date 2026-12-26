@@ -104,13 +104,13 @@ pub struct PageLayout {
     pub(crate) layout: Layout,
     pub(crate) max_reserved: BlockExtent,
     pub(crate) first: Option<(WritingMode, PageSlot)>,
-    pub(crate) tables: Vec<(usize, super::TableFragment)>,
-    pub(crate) footnotes: Vec<(usize, FootnotePlacement)>,
-    pub(crate) sidenotes: Vec<(usize, FootnotePlacement)>,
+    pub(crate) tables: Vec<Registered<super::TableFragment>>,
+    pub(crate) footnotes: Vec<Registered<FootnotePlacement>>,
+    pub(crate) sidenotes: Vec<Registered<FootnotePlacement>>,
     pub(crate) positions: Vec<PagePosition>,
     pub(crate) measures: Vec<InlineExtent>,
-    pub(crate) illustrations: Vec<(usize, PagePosition)>,
-    pub(crate) relative: Vec<(usize, PagePosition, super::IllustrationPosition)>,
+    pub(crate) illustrations: Vec<Registered<PagePosition>>,
+    pub(crate) relative: Vec<Registered<RelativeIllustration>>,
 }
 
 impl PageLayout {
@@ -134,20 +134,20 @@ impl PageLayout {
 
     /// Table registration indices and fragments in reading order.
     #[must_use]
-    pub fn tables(&self) -> &[(usize, super::TableFragment)] {
+    pub fn tables(&self) -> &[Registered<super::TableFragment>] {
         &self.tables
     }
 
     /// Sidenote indices and lines for this paragraph in reference order.
     #[must_use]
-    pub fn sidenotes(&self) -> &[(usize, FootnotePlacement)] {
+    pub fn sidenotes(&self) -> &[Registered<FootnotePlacement>] {
         &self.sidenotes
     }
 
     /// Footnote registration indices and placed note lines released by this paragraph.
     /// Both the registration index and the line index within the note start at zero.
     #[must_use]
-    pub fn footnotes(&self) -> &[(usize, FootnotePlacement)] {
+    pub fn footnotes(&self) -> &[Registered<FootnotePlacement>] {
         &self.footnotes
     }
 
@@ -155,14 +155,14 @@ impl PageLayout {
     ///
     /// Each entry gives the zero-based registration index, the position, and the placement rule.
     #[must_use]
-    pub fn relative_illustrations(&self) -> &[(usize, PagePosition, super::IllustrationPosition)] {
+    pub fn relative_illustrations(&self) -> &[Registered<RelativeIllustration>] {
         &self.relative
     }
 
     /// Illustration indices in placement order, paired with their physical origins.
     /// Indices follow registration order and start at zero.
     #[must_use]
-    pub fn illustrations(&self) -> &[(usize, PagePosition)] {
+    pub fn illustrations(&self) -> &[Registered<PagePosition>] {
         &self.illustrations
     }
 }
