@@ -86,7 +86,9 @@ Consumers can therefore inspect, diff, or serialize a document without a paralle
 
 `LayoutOptions::for_pages` takes a `PageFormat`, and a `PageFormat` takes the body size and a `GridCounts` value.
 The fields of a `GridCounts` name the characters per line, the lines per column, and the columns.
-`PageFormat::with_gaps` sets the line and column gaps in the same units.
+`PageFormat::with_line_gap` sets the distance between lines, and `PageFormat::with_column_gap` sets the distance between columns.
+A `ParallelNoteArea` keeps its line gap and the gap between notes independent.
+The setters `with_orphan` and `with_widow` control how many lines of a paragraph stay before and after a column break.
 The [grid dimensions](../adr/derive-page-geometry-from-the-character-grid.md) exclude the gap after the last line and the last column.
 The page search uses the available width at each line to choose text breaks.
 
@@ -99,6 +101,10 @@ Use `Anchor::new` to attach a footnote, sidenote, parallel note, endnote, illust
 Pass the name of the body paragraph and the byte offset of the cluster within the paragraph.
 Each note has its own range in the source.
 For figures and tables, supply measured dimensions and keep the artwork and cell content for drawing.
+
+In the core, each `PageLayout` lists tables, footnotes, sidenotes, and illustrations as `Registered` values.
+The `index` field identifies the registration in the page plan, and `item` gives the placement.
+A `RelativeIllustration` pairs its page position with the rule for placing the illustration near its reference.
 
 Call `DocumentBuilder::endnote` with a name, a source range, and an `Endnote::new(anchor)` value.
 Place the note after the paragraph it cites and include the note number and space in the text.
