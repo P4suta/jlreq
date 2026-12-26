@@ -14,11 +14,13 @@ use jlreq::{
 mod boundary_support;
 mod condition_support;
 mod equality_support;
+mod exact_support;
 mod options_support;
 
 use boundary_support::FixtureError;
 use condition_support::ensure;
 use equality_support::ensure_eq;
+use exact_support::Exact;
 use options_support::layout_options;
 
 fn fonts() -> Result<FontLibrary, FixtureError> {
@@ -107,13 +109,13 @@ fn parallel_area_replay_preserves_fractional_cells_and_the_chosen_edge() -> Resu
         } else {
             (2088, 512)
         };
-        ensure_eq!(page.bounds(mode).as_26_6(), (0, 0, size.0, size.1));
+        ensure_eq!(page.bounds(mode).exact(), (0, 0, size.0, size.1));
         let layout = jlreq::layout_document(&document, &fonts, options.clone())?;
         let points = layout
             .lines()
             .iter()
             .map(|line| {
-                let (x, y, _, _) = line.bounds().as_26_6();
+                let (x, y, _, _) = line.bounds().exact();
                 (x, y)
             })
             .collect::<Vec<_>>();
@@ -239,7 +241,7 @@ fn parallel_notes_use_the_reference_line_even_when_the_body_follows_the_note()
             .get(2)
             .ok_or_else(|| FixtureError::Mismatch("missing note line".into()))?;
         ensure_eq!(line.range(), 0..3);
-        ensure_eq!(line.bounds().as_26_6(), (origin.0, origin.1, 640, 640));
+        ensure_eq!(line.bounds().exact(), (origin.0, origin.1, 640, 640));
         ensure_eq!(
             layout.block_for_line(2).map(jlreq::DocumentBlock::id),
             Some("note")
@@ -291,7 +293,7 @@ fn parallel_notes_can_extend_the_book_and_keep_selection_on_the_facing_page()
     let cells = layout
         .lines()
         .iter()
-        .map(|l| l.bounds().as_26_6())
+        .map(|l| l.bounds().exact())
         .collect::<Vec<_>>();
     ensure_eq!(
         cells,
@@ -332,7 +334,7 @@ fn parallel_notes_follow_reference_order_and_keep_distinct_gaps() -> Result<(), 
     let rows = layout
         .lines()
         .iter()
-        .map(|line| (line.range(), line.bounds().as_26_6().1))
+        .map(|line| (line.range(), line.bounds().y_26_6()))
         .collect::<Vec<_>>();
     ensure_eq!(rows, [(11..17, 0), (4..7, 0), (7..10, 768), (0..3, 1664)]);
     let fragments = layout
@@ -421,11 +423,11 @@ fn the_page_format_uses_the_same_physical_units_as_text() -> Result<(), FixtureE
     ensure_eq!(options.line_extent().value_26_6(), 9_728);
     ensure_eq!(options.line_gap().to_bits(), 4.0_f32.to_bits());
     ensure_eq!(
-        grid.bounds(WritingMode::HorizontalTb).as_26_6(),
+        grid.bounds(WritingMode::HorizontalTb).exact(),
         (0, 0, 20_480, 30_464)
     );
     ensure_eq!(
-        grid.bounds(WritingMode::VerticalRl).as_26_6(),
+        grid.bounds(WritingMode::VerticalRl).exact(),
         (0, 0, 30_464, 20_480)
     );
     ensure_eq!(
@@ -510,7 +512,7 @@ fn check_endnote_lines(layout: &TextLayout) -> Result<(), FixtureError> {
             layout
                 .selection_rects_on_page(page, bytes)
                 .first()
-                .map(|r| r.as_26_6()),
+                .map(|r| r.exact()),
             Some((
                 if page == 1 { 1472 } else { 1920 },
                 if at == 7 { 576 } else { 1216 },
@@ -603,7 +605,7 @@ fn endnote_replay_keeps_the_hanging_indent_in_each_writing_mode() -> Result<(), 
         };
         for (line, (x, y)) in [(one, first), (two, last)] {
             ensure_eq!(
-                line.glyphs().first().map(|g| g.cell_bounds().as_26_6()),
+                line.glyphs().first().map(|g| g.cell_bounds().exact()),
                 Some((x * 64, y * 64, 448, 448))
             );
         }
@@ -643,14 +645,14 @@ fn headings_use_their_own_depth_for_vertical_and_horizontal_cells() -> Result<()
             return Err(FixtureError::Mismatch("heading and body".into()));
         };
         ensure_eq!(
-            title.glyphs().first().map(|g| g.cell_bounds().as_26_6()),
+            title.glyphs().first().map(|g| g.cell_bounds().exact()),
             Some(expected)
         );
         ensure_eq!(
             result
                 .selection_rects_on_page(1, 0..3)
                 .first()
-                .map(|r| r.as_26_6()),
+                .map(|r| r.exact()),
             Some(expected)
         );
         ensure!(
@@ -685,7 +687,7 @@ fn page_marks_keep_base_cells_and_selection_on_the_grid() -> Result<(), FixtureE
             line.glyphs()
                 .iter()
                 .find(|g| g.annotation().is_some() == reading)
-                .map(|g| g.cell_bounds().as_26_6())
+                .map(|g| g.cell_bounds().exact())
         };
         ensure_eq!(glyph(first, false), Some((base.0, base.1, 1024, 1024)));
         ensure_eq!(glyph(first, true), Some((mark.0, mark.1, 512, 512)));
@@ -749,7 +751,7 @@ fn printed_labels_apply_page_exceptions_without_losing_the_saved_heads() -> Resu
         .page_number()
         .ok_or_else(|| FixtureError::Mismatch("moved number".into()))?;
     ensure_eq!(moved.text(), "3");
-    let (left, top, width, _) = moved.line().bounds().as_26_6();
+    let (left, top, width, _) = moved.line().bounds().exact();
     let total = left
         .checked_mul(2)
         .and_then(|twice| twice.checked_add(width));
@@ -843,7 +845,7 @@ fn printed_labels_hide_folios_beside_each_table_fragment() -> Result<(), Fixture
             .running_head()
             .ok_or_else(|| FixtureError::Mismatch("missing head".into()))?;
         ensure_eq!(page.page_number(), None);
-        ensure_eq!(head.line().bounds().as_26_6().0, x);
+        ensure_eq!(head.line().bounds().x_26_6(), x);
     }
     ensure_eq!(last.page_number().map(jlreq::PageLabel::text), Some("3"));
     ensure!(jlreq::verify::inspect(&layout).is_sound());
@@ -1032,7 +1034,7 @@ fn cut_in_heading_rows_and_body_rows_progress_independently() -> Result<(), Fixt
             [22..28, 28..34, 34..40, 40..52]
         );
         let starts = [first, second, upper, middle, lower, full].map(|line| {
-            let (x, y, _, _) = line.bounds().as_26_6();
+            let (x, y, _, _) = line.bounds().exact();
             if mode == WritingMode::HorizontalTb {
                 x
             } else {
@@ -1127,8 +1129,8 @@ fn inline_headings_share_the_body_grid_and_keep_independent_sources() -> Result<
             let [title, body] = layout.lines() else {
                 return Err(FixtureError::Mismatch("missing shared lines".into()));
             };
-            let t = title.bounds().as_26_6();
-            let b = body.bounds().as_26_6();
+            let t = title.bounds().exact();
+            let b = body.bounds().exact();
             let point = if mode == WritingMode::HorizontalTb {
                 ensure_eq!((t.0, t.1), (start, cross));
                 ensure_eq!((b.0, b.1), (inline, 0));
@@ -1186,7 +1188,7 @@ fn relative_illustrations_keep_pages_without_text() -> Result<(), FixtureError> 
             } else {
                 (0, 1024, 4096, 2048)
             };
-            ensure_eq!(pic.bounds().as_26_6(), expected);
+            ensure_eq!(pic.bounds().exact(), expected);
             ensure_eq!(layout.pages().len(), 2);
             let leaf = layout
                 .pages()
@@ -1240,7 +1242,7 @@ fn relative_illustrations_keep_their_own_anchor_among_wrapped_images() -> Result
         (plate.id(), plate.reference(), plate.placement()),
         ("plate", 4, Some(IllustrationPosition::AfterReference))
     );
-    ensure_eq!(plate.bounds().as_26_6(), (1536, 2048, 1024, 1024));
+    ensure_eq!(plate.bounds().exact(), (1536, 2048, 1024, 1024));
     ensure!(jlreq::verify::inspect(&layout).is_sound());
     Ok(())
 }
@@ -1268,15 +1270,15 @@ fn printed_labels_place_vertical_text_along_both_fore_edges() -> Result<(), Fixt
             .page_number()
             .ok_or_else(|| FixtureError::Mismatch("vertical folio".into()))?;
         ensure_eq!(title.line().writing_mode(), WritingMode::VerticalRl);
-        ensure_eq!(title.line().bounds().as_26_6(), (x, 4096, 512, 512));
+        ensure_eq!(title.line().bounds().exact(), (x, 4096, 512, 512));
         let glyph = title
             .line()
             .glyphs()
             .first()
             .ok_or_else(|| FixtureError::Mismatch("head character".into()))?;
-        ensure_eq!(glyph.cell_bounds().as_26_6(), (x, 4096, 512, 512));
+        ensure_eq!(glyph.cell_bounds().exact(), (x, 4096, 512, 512));
         ensure!(layout.font(glyph.font_id()).is_some());
-        let (_, y, _, h) = folio.line().bounds().as_26_6();
+        let (_, y, _, h) = folio.line().bounds().exact();
         ensure_eq!(y.checked_add(h), Some(7168));
     }
     let saved = jlreq::replay::write_document(&book, &options, &fonts);
@@ -1316,11 +1318,11 @@ fn printed_labels_replay_pair_spacing_clearance_and_hidden_numbers() -> Result<(
         let title = page
             .running_head()
             .ok_or_else(|| FixtureError::Mismatch("section".into()))?;
-        let (x, y, title_width, _) = title.line().bounds().as_26_6();
+        let (x, y, title_width, _) = title.line().bounds().exact();
         ensure_eq!(y, -2304);
         ensure_eq!(page.page_number().is_some(), number);
         if let Some(folio) = page.page_number() {
-            let (left, _, width, _) = folio.line().bounds().as_26_6();
+            let (left, _, width, _) = folio.line().bounds().exact();
             ensure_eq!(
                 left.checked_sub(title_width).and_then(|v| v.checked_sub(x)),
                 Some(768)
@@ -1439,7 +1441,7 @@ fn check_printed_pair(
         .ok_or_else(|| FixtureError::Mismatch("page number".into()))?;
     ensure_eq!(title.text(), head);
     ensure_eq!(title.line().writing_mode(), WritingMode::HorizontalTb);
-    ensure_eq!(title.line().bounds().as_26_6(), (x, top, 512, 512));
+    ensure_eq!(title.line().bounds().exact(), (x, top, 512, 512));
     ensure_eq!(title.line().range(), 0..3);
     ensure_eq!(title.line().glyphs().len(), 1);
     ensure_eq!(folio.text(), number);
@@ -1686,7 +1688,7 @@ fn check_table_pages(layout: &TextLayout) -> Result<(), FixtureError> {
             (part.leading_rule(), part.trailing_rule()),
             (true, page == 4)
         );
-        ensure_eq!(part.bounds().as_26_6(), (x, 0, width, 2048));
+        ensure_eq!(part.bounds().exact(), (x, 0, width, 2048));
     }
     let links = parts
         .iter()
@@ -1790,7 +1792,7 @@ fn sidenotes_keep_vertical_selection_and_replay_across_spreads() -> Result<(), F
     ensure_eq!((second.previous(), second.next()), (Some(0), None));
     for fragment in layout.sidenotes() {
         ensure_eq!(
-            fragment.separator().map(jlreq::Rect::as_26_6),
+            fragment.separator().map(Exact::exact),
             Some((1_921, 0, 1, 1_365))
         );
     }
@@ -1896,13 +1898,10 @@ fn check_fragments(layout: &TextLayout) -> Result<(), FixtureError> {
     ensure_eq!((first.previous(), first.next()), (None, Some(1)));
     ensure_eq!((last.previous(), last.next()), (Some(0), None));
     ensure_eq!(
-        first.separator().map(jlreq::Rect::as_26_6),
+        first.separator().map(Exact::exact),
         Some((0, 1214, 1365, 1))
     );
-    ensure_eq!(
-        last.separator().map(jlreq::Rect::as_26_6),
-        Some((0, 3134, 1365, 1))
-    );
+    ensure_eq!(last.separator().map(Exact::exact), Some((0, 3134, 1365, 1)));
     Ok(())
 }
 
@@ -2033,7 +2032,7 @@ fn illustrated_body_keeps_the_reference_and_the_text_beside_it() -> Result<(), F
             } else {
                 (1024, inset, 2048, 1024)
             };
-            ensure_eq!(fig.bounds().as_26_6(), expected);
+            ensure_eq!(fig.bounds().exact(), expected);
             ensure_eq!(
                 layout
                     .lines()
@@ -2045,7 +2044,7 @@ fn illustrated_body_keeps_the_reference_and_the_text_beside_it() -> Result<(), F
             let [_, line, _, _] = layout.lines() else {
                 return Err(FixtureError::Mismatch("four rows".into()));
             };
-            let (x, y, _, _) = line.bounds().as_26_6();
+            let (x, y, _, _) = line.bounds().exact();
             let indent = if side == IllustrationSide::InlineStart {
                 2048
             } else {
@@ -2142,7 +2141,7 @@ fn named_headings_keep_their_reservation_and_blank_pages() -> Result<(), Fixture
                 .get(1)
                 .ok_or_else(|| FixtureError::Mismatch("missing heading".into()))?
                 .bounds()
-                .as_26_6();
+                .exact();
             let expected = if mode == WritingMode::VerticalRl {
                 (2048, 0)
             } else {
@@ -2557,14 +2556,14 @@ fn repeated_page_positions_preserve_source_bytes_and_column_order() -> Result<()
             .enumerate()
         {
             ensure_eq!(line.range(), index * 6..index * 6 + 6);
-            let rect = line.bounds().as_26_6();
+            let rect = line.bounds().exact();
             ensure_eq!((rect.0, rect.1), (x, y));
             let cell = line
                 .glyphs()
                 .first()
                 .ok_or_else(|| FixtureError::Mismatch("missing character".into()))?
                 .cell_bounds();
-            ensure_eq!(cell.as_26_6(), (x, y, 1024, 1024));
+            ensure_eq!(cell.exact(), (x, y, 1024, 1024));
         }
     }
     Ok(())
