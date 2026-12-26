@@ -12456,8 +12456,8 @@ mod tests {
                 "crates/jlreq-conformance/src/validation.rs",
                 &[
                     (
-                        "jlreq_core::PageGrid::new(em, characters, lines, columns)",
-                        "jlreq_core::PageGrid::new(em, characters, columns, lines)",
+                        "lines_per_column: count(\"lines_per_column\", \"invalid page lines_per_column\")?,\n        columns: count(",
+                        "columns: count(\"lines_per_column\", \"invalid page lines_per_column\")?,\n        lines_per_column: count(",
                     ),
                     (
                         "jlreq_core::BlockExtent::from_units(line_gap),\n                jlreq_core::InlineExtent::from_units(column_gap),",
