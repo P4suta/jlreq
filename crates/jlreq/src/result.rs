@@ -2373,7 +2373,7 @@ mod tests {
         assert_float(rect.y(), -3.0_f32);
         assert_float(rect.width(), 4.0_f32);
         assert_float(rect.height(), 5.0_f32);
-        assert_eq!(rect.as_26_6(), (128_i32, -192_i32, 256_i32, 320_i32));
+        assert_eq!(rect.exact(), (128_i32, -192_i32, 256_i32, 320_i32));
         assert!(rect.contains(Point::from_fixed(128_i32, -192_i32)));
         assert!(rect.contains(Point::from_fixed(384_i32, 128_i32)));
         assert!(!rect.contains(Point::from_fixed(127_i32, -192_i32)));
@@ -2463,7 +2463,7 @@ mod tests {
                 (100_i32, 320_i32, 80_i32, 1_i32),
             ),
         ] {
-            assert_eq!(caret_for_bounds(bounds, edge, mode).as_26_6(), expected);
+            assert_eq!(caret_for_bounds(bounds, edge, mode).exact(), expected);
         }
     }
 
@@ -2611,18 +2611,18 @@ mod tests {
     #[test]
     fn glyph_drawing_accessors_preserve_fixed_coordinates() {
         let horizontal = glyph(WritingMode::HorizontalTb);
-        assert_float(horizontal.x(), 2.0);
-        assert_float(horizontal.y(), 5.0);
-        assert_float(horizontal.advance_x(), 4.0);
-        assert_float(horizontal.advance_y(), -6.0);
-        assert_float(horizontal.offset_x(), 1.5);
-        assert_float(horizontal.offset_y(), -2.0);
+        assert_float(horizontal.origin().x(), 2.0);
+        assert_float(horizontal.origin().y(), 5.0);
+        assert_float(horizontal.advance().x(), 4.0);
+        assert_float(horizontal.advance().y(), -6.0);
+        assert_float(horizontal.offset().x(), 1.5);
+        assert_float(horizontal.offset().y(), -2.0);
         assert_float(horizontal.font_size(), 3.0);
-        assert_eq!(horizontal.font_size_fixed(), block(192));
+        assert_eq!(horizontal.font_size_26_6(), block(192));
         assert_eq!(horizontal.variations()[0].value_26_6(), 650_i32 * 64_i32);
         assert_eq!(
-            horizontal.geometry_26_6(),
-            (128_i32, 320_i32, 256_i32, -384_i32, 96_i32, -128_i32)
+            horizontal.exact(),
+            [(128_i32, 320_i32), (256_i32, -384_i32), (96_i32, -128_i32)]
         );
     }
 
@@ -2632,20 +2632,20 @@ mod tests {
         assert_eq!(horizontal.transform(), GlyphTransform::RotateClockwise);
         assert_eq!(horizontal.bidi_level(), 2);
         assert_eq!(
-            horizontal.cell_bounds().as_26_6(),
+            horizontal.cell_bounds().exact(),
             (128_i32, 128_i32, 256_i32, 192_i32)
         );
 
         let vertical = glyph(WritingMode::VerticalRl);
         assert_eq!(
-            vertical.cell_bounds().as_26_6(),
+            vertical.cell_bounds().exact(),
             (-64_i32, 320_i32, 192_i32, 384_i32)
         );
 
         let mut tate_chu_yoko = vertical;
         tate_chu_yoko.transform = GlyphTransform::TateChuYoko;
         assert_eq!(
-            tate_chu_yoko.cell_bounds().as_26_6(),
+            tate_chu_yoko.cell_bounds().exact(),
             (-128_i32, 320_i32, 256_i32, 192_i32)
         );
     }
@@ -2701,7 +2701,7 @@ mod tests {
         assert_float(line.block_extent(), 3.0);
         assert_eq!(line.writing_mode(), WritingMode::HorizontalTb);
         assert_eq!(line.glyphs().len(), 1);
-        assert_eq!(line.bounds().as_26_6(), (32_i32, 64_i32, 448_i32, 256_i32));
+        assert_eq!(line.bounds().exact(), (32_i32, 64_i32, 448_i32, 256_i32));
     }
 
     fn geometry_layout() -> TextLayout {
@@ -2728,7 +2728,7 @@ mod tests {
     fn hit_caret_and_selection_values_are_exact() {
         let layout = geometry_layout();
         assert_eq!(
-            layout.bounds().unwrap().as_26_6(),
+            layout.bounds().unwrap().exact(),
             (32_i32, 64_i32, 448_i32, 256_i32)
         );
         let before = layout.hit_test(Point::from_fixed(160, 200));
@@ -2740,18 +2740,15 @@ mod tests {
         assert_eq!(after.affinity(), Affinity::Downstream);
         assert!(after.is_inside());
         assert_eq!(
-            layout.caret_rect(2, Affinity::Upstream).unwrap().as_26_6(),
+            layout.caret_rect(2, Affinity::Upstream).unwrap().exact(),
             (128_i32, 128_i32, 1_i32, 192_i32)
         );
         assert_eq!(
-            layout
-                .caret_rect(5, Affinity::Downstream)
-                .unwrap()
-                .as_26_6(),
+            layout.caret_rect(5, Affinity::Downstream).unwrap().exact(),
             (384_i32, 128_i32, 1_i32, 192_i32)
         );
         assert_eq!(
-            layout.selection_rects(2..5)[0].as_26_6(),
+            layout.selection_rects(2..5)[0].exact(),
             (128_i32, 128_i32, 256_i32, 192_i32)
         );
         assert_eq!(layout.selection_rects(0..2), Vec::<Rect>::new());
@@ -2760,11 +2757,11 @@ mod tests {
         let mut rtl = layout;
         rtl.lines[0].glyphs[0].bidi_level = 1;
         assert_eq!(
-            rtl.caret_rect(2, Affinity::Upstream).unwrap().as_26_6(),
+            rtl.caret_rect(2, Affinity::Upstream).unwrap().exact(),
             (384_i32, 128_i32, 1_i32, 192_i32)
         );
         assert_eq!(
-            rtl.caret_rect(5, Affinity::Downstream).unwrap().as_26_6(),
+            rtl.caret_rect(5, Affinity::Downstream).unwrap().exact(),
             (128_i32, 128_i32, 1_i32, 192_i32)
         );
     }
@@ -2806,7 +2803,7 @@ mod tests {
             empty_horizontal
                 .caret_rect(0, Affinity::Downstream)
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (320_i32, 640_i32, 1_i32, 192_i32)
         );
         assert!(
@@ -2820,7 +2817,7 @@ mod tests {
             empty_vertical
                 .caret_rect(0, Affinity::Downstream)
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (128_i32, 640_i32, 192_i32, 1_i32)
         );
     }
@@ -2836,7 +2833,7 @@ mod tests {
             layout
                 .caret_rect(wrapped_end.byte_offset(), wrapped_end.affinity())
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (64_i32, 0_i32, 1_i32, 64_i32)
         );
         let wrapped_start = layout.hit_test(Point::from_fixed(16, 160));
@@ -2848,7 +2845,7 @@ mod tests {
             layout
                 .caret_rect(wrapped_start.byte_offset(), wrapped_start.affinity())
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (0_i32, 128_i32, 1_i32, 64_i32)
         );
         let empty = layout.hit_test(Point::from_fixed(0, 280));
@@ -2858,7 +2855,7 @@ mod tests {
             layout
                 .caret_rect(empty.byte_offset(), empty.affinity())
                 .unwrap()
-                .as_26_6(),
+                .exact(),
             (0_i32, 256_i32, 1_i32, 64_i32)
         );
     }
@@ -2992,7 +2989,7 @@ mod tests {
                 assert_eq!(
                     bidi.caret_rect(hit.byte_offset(), hit.affinity())
                         .unwrap()
-                        .as_26_6()
+                        .exact()
                         .0,
                     expected.raw()
                 );
@@ -3049,7 +3046,7 @@ mod tests {
             layout
                 .selection_rects(0..2)
                 .iter()
-                .map(|rect| rect.as_26_6())
+                .map(|rect| rect.exact())
                 .collect::<Vec<_>>(),
             [
                 (0_i32, 0_i32, 64_i32, 64_i32),
@@ -3189,7 +3186,7 @@ mod tests {
         let bounds: Vec<_> = layout
             .lines
             .iter()
-            .map(|line| line.bounds().as_26_6())
+            .map(|line| line.bounds().exact())
             .collect();
         assert_eq!(bounds[0].0.checked_add(bounds[0].2).unwrap(), 0_i32);
         assert_eq!(bounds[1].0.checked_add(bounds[1].2).unwrap(), bounds[0].0);
@@ -3304,45 +3301,45 @@ mod tests {
             .into_iter()
             .reduce(Rect::union)
             .expect("the middle line is selected");
-        assert_eq!(middle[0].as_26_6(), exact_middle.as_26_6());
+        assert_eq!(middle[0].exact(), exact_middle.exact());
 
         let spanning = layout.selection_rects_filled(1..5);
         assert_eq!(spanning.len(), 3);
         let bounds: Vec<_> = layout
             .lines
             .iter()
-            .map(|line| line.bounds().as_26_6())
+            .map(|line| line.bounds().exact())
             .collect();
         assert_eq!(
-            spanning[0].as_26_6().0,
+            spanning[0].exact().0,
             64_i32,
             "the first line keeps its own leading edge"
         );
         assert_eq!(
             spanning[0]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(spanning[0].as_26_6().2)
+                .checked_add(spanning[0].exact().2)
                 .unwrap(),
             bounds[0].0.checked_add(bounds[0].2).unwrap(),
             "the first line fills to its trailing edge"
         );
-        assert_eq!(spanning[1].as_26_6().0, bounds[1].0);
+        assert_eq!(spanning[1].exact().0, bounds[1].0);
         assert_eq!(
             spanning[1]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(spanning[1].as_26_6().2)
+                .checked_add(spanning[1].exact().2)
                 .unwrap(),
             bounds[1].0.checked_add(bounds[1].2).unwrap(),
             "the interior line fills both edges"
         );
-        assert_eq!(spanning[2].as_26_6().0, bounds[2].0);
+        assert_eq!(spanning[2].exact().0, bounds[2].0);
         assert_eq!(
             spanning[2]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(spanning[2].as_26_6().2)
+                .checked_add(spanning[2].exact().2)
                 .unwrap(),
             64_i32,
             "the last line keeps its own trailing edge"
@@ -3352,7 +3349,7 @@ mod tests {
     #[test]
     fn filled_selection_keeps_flush_and_empty_edges() {
         let layout = stacked_layout();
-        let bounds_of_middle = layout.lines[1].bounds().as_26_6();
+        let bounds_of_middle = layout.lines[1].bounds().exact();
         assert!(
             bounds_of_middle.0 < 0_i32,
             "the line cell reaches past its glyphs"
@@ -3360,7 +3357,7 @@ mod tests {
         let flush_start = layout.selection_rects_filled(2..3);
         assert_eq!(flush_start.len(), 1);
         assert_eq!(
-            flush_start[0].as_26_6().0,
+            flush_start[0].exact().0,
             0_i32,
             "a selection flush with the line start keeps the glyph edge"
         );
@@ -3368,9 +3365,9 @@ mod tests {
         assert_eq!(flush_end.len(), 1);
         assert_eq!(
             flush_end[0]
-                .as_26_6()
+                .exact()
                 .0
-                .checked_add(flush_end[0].as_26_6().2)
+                .checked_add(flush_end[0].exact().2)
                 .unwrap(),
             128_i32,
             "a selection flush with the line end keeps the glyph edge"
