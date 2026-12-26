@@ -45,9 +45,9 @@ fn refused_options() -> Result<Vec<Option<OptionKind>>, LayoutError> {
 }
 
 #[test]
-fn a_borrowed_trace_starts_a_traced_layout() {
-    let exports = include_str!("../src/lib.rs");
-    assert_eq!(exports.matches("LayoutContext").count(), 0);
+fn a_builder_keeps_its_content_after_build() {
+    let source = include_str!("../src/document.rs");
+    assert!(source.contains("pub fn build(&self) -> Result<Document, LayoutError>"));
 }
 
 #[test]

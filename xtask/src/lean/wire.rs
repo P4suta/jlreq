@@ -1301,7 +1301,10 @@ impl DocumentBuilder {
         self.blocks.push(block);
         Ok(self)
     }
-    pub fn build(mut self) -> Result<Document, LayoutError> {
+    pub fn build(&self) -> Result<Document, LayoutError> {
+        self.clone().finish()
+    }
+    pub(crate) fn finish(mut self) -> Result<Document, LayoutError> {
         validate_blocks(&self.text, &mut self.blocks, &self.images, &self.tables)?;
         let (images, tables) = if self.images.is_empty()
             && self.tables.is_empty()

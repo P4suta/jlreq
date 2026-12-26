@@ -1703,7 +1703,9 @@ impl DocumentBuilder {
         self.push_range_construct(range, DocumentConstruct::Formula)
     }
 
-    /// Validate cross-field relationships and finish the document atomically.
+    /// Validate cross-field relationships and build a document from the current content.
+    ///
+    /// The builder keeps its content, so a further change and a further call build the next document.
     ///
     /// # Errors
     ///
@@ -1712,7 +1714,12 @@ impl DocumentBuilder {
     /// `document.group-ruby-run-count` when group ruby carries more than one explicit run.
     /// `document.invalid-ruby-run` when a run does not advance on character boundaries.
     /// `document.incomplete-ruby-runs` when the runs stop short of the base or annotation end.
-    pub fn build(mut self) -> Result<Document, LayoutError> {
+    pub fn build(&self) -> Result<Document, LayoutError> {
+        self.clone().finish()
+    }
+
+    /// Build the document out of the content itself, without a copy.
+    pub(crate) fn finish(mut self) -> Result<Document, LayoutError> {
         validate_blocks(&self.text, &mut self.blocks, &self.images, &self.tables)?;
         let (images, tables) = if self.images.is_empty()
             && self.tables.is_empty()

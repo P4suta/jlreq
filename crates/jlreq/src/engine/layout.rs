@@ -289,7 +289,7 @@ impl TracedLayoutEngine<'_> {
         fonts: &FontLibrary,
         options: LayoutOptions,
     ) -> Result<TextLayout, LayoutError> {
-        let document = DocumentBuilder::new(text).build()?;
+        let document = DocumentBuilder::new(text).finish()?;
         self.layout_document(&document, fonts, options)
     }
 
