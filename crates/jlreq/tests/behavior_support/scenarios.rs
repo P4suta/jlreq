@@ -112,11 +112,10 @@ fn document_item(
     let mut record = Record::new();
     let untraced = LayoutEngine::new().layout_document(document, fonts, options.clone());
     facade::outcome(&mut record, &untraced)?;
-    let traced = LayoutEngine::new().layout_document_traced(
-        document,
-        jlreq::LayoutContext::new(fonts, options.clone()),
-        &mut trace,
-    );
+    let traced =
+        LayoutEngine::new()
+            .traced(&mut trace)
+            .layout_document(document, fonts, options.clone());
     record.flag(traced.is_ok());
     facade::trace(&mut record, &trace);
     Ok(record)
@@ -834,8 +833,7 @@ fn explain_example(corpus: &mut Corpus, fonts: &FontLibrary) -> Result<(), Behav
         ];
         for (text, extent, mut trace, limits) in runs {
             let options = layout_options(extent, 16.0)?.with_limits(limits);
-            let laid_out =
-                engine.layout_traced(text, jlreq::LayoutContext::new(fonts, options), &mut trace);
+            let laid_out = engine.traced(&mut trace).layout(text, fonts, options);
             facade::outcome(&mut record, &laid_out)?;
             facade::trace(&mut record, &trace);
         }

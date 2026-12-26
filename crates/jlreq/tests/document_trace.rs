@@ -239,10 +239,10 @@ fn record(scenario: &Scenario) -> Result<String, LayoutError> {
     let fonts = fixture_fonts()?;
     let mut engine = LayoutEngine::new();
     let mut trace = DocumentTrace::with_categories(scenario.categories, scenario.core_categories);
-    let laid_out = engine.layout_document_traced(
+    let laid_out = engine.traced(&mut trace).layout_document(
         &scenario.document,
-        jlreq::LayoutContext::new(&fonts, scenario.options.clone()),
-        &mut trace,
+        &fonts,
+        scenario.options.clone(),
     );
 
     let outcome = match laid_out {
@@ -314,10 +314,10 @@ fn the_corpus_still_reaches_every_family_it_names() -> Result<(), Box<dyn Error>
         let mut engine = LayoutEngine::new();
         let mut trace =
             DocumentTrace::with_categories(scenario.categories, scenario.core_categories);
-        let traced = engine.layout_document_traced(
+        let traced = engine.traced(&mut trace).layout_document(
             &scenario.document,
-            jlreq::LayoutContext::new(&fonts, scenario.options.clone()),
-            &mut trace,
+            &fonts,
+            scenario.options.clone(),
         );
         ensure_eq!(traced?.source(), scenario.document.text());
         kinds.extend(trace.events().iter().map(|event| event.kind().to_owned()));
@@ -392,10 +392,10 @@ fn recording_changes_neither_the_layout_nor_the_engine() -> Result<(), Box<dyn E
 
         let mut recorded = LayoutEngine::new();
         let mut trace = DocumentTrace::new();
-        let traced = recorded.layout_document_traced(
+        let traced = recorded.traced(&mut trace).layout_document(
             &scenario.document,
-            jlreq::LayoutContext::new(&fonts, scenario.options.clone()),
-            &mut trace,
+            &fonts,
+            scenario.options.clone(),
         );
 
         ensure_eq!(
@@ -438,11 +438,10 @@ fn a_narrowed_trace_records_only_what_it_names() -> Result<(), Box<dyn Error>> {
     let mut everything = DocumentTrace::new();
     {
         let mut engine = LayoutEngine::new();
-        let layout = engine.layout_document_traced(
-            &document,
-            jlreq::LayoutContext::new(&fonts, options.clone()),
-            &mut everything,
-        )?;
+        let layout =
+            engine
+                .traced(&mut everything)
+                .layout_document(&document, &fonts, options.clone())?;
         ensure_eq!(layout.source(), document.text());
     }
 
@@ -450,11 +449,9 @@ fn a_narrowed_trace_records_only_what_it_names() -> Result<(), Box<dyn Error>> {
         DocumentTrace::with_categories(Categories::FACES, jlreq::core::trace::Categories::NONE);
     {
         let mut engine = LayoutEngine::new();
-        let layout = engine.layout_document_traced(
-            &document,
-            jlreq::LayoutContext::new(&fonts, options),
-            &mut faces_only,
-        )?;
+        let layout = engine
+            .traced(&mut faces_only)
+            .layout_document(&document, &fonts, options)?;
         ensure_eq!(layout.source(), document.text());
     }
 
@@ -478,11 +475,9 @@ fn the_ceiling_bounds_the_whole_document_rather_than_one_paragraph() -> Result<(
     let mut engine = LayoutEngine::new();
     let mut trace = DocumentTrace::new();
     trace.set_max_events(5);
-    let layout = engine.layout_document_traced(
-        &document,
-        jlreq::LayoutContext::new(&fonts, options),
-        &mut trace,
-    )?;
+    let layout = engine
+        .traced(&mut trace)
+        .layout_document(&document, &fonts, options)?;
 
     ensure_eq!(trace.events().len(), 5);
     ensure!(trace.is_truncated());
