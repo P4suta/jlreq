@@ -64,6 +64,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `TextLayout` owns every font resource referenced by its glyphs, so it can be passed to a renderer without retaining `FontLibrary`.
 Retained font IDs can be sparse; resolve each `GlyphPlacement::font_id` with `TextLayout::font`.
 Glyphs preserve the original UTF-8 byte range, draw origin, size, effective variation axes, advances, transform, bidi level, cell bounds, and visual draw order.
+`GlyphPlacement::origin` returns a `Point`, and `advance` and `offset` each return a `Displacement`.
+Use `glyph.advance().x()` for the horizontal advance in layout units or `glyph.advance().x_26_6()` for its exact fixed-point value.
+`GlyphPlacement::transform` returns the same `CoordinateTransform` as the core.
 `FontResource` also preserves system-selected default axes,
 synthetic bold/skew state, and em-relative design metrics (`FontResource::metrics`) for underline, strikethrough, and baseline work.
 Rasterization, drawing, PDF serialization, and GPU integration remain renderer concerns.
@@ -208,7 +211,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Diagnostics
 
-Recoverable conditions accompany a complete layout; invalid input and exhausted limits return `LayoutError` without a partial result.
+`TextLayout::diagnostics` reports recoverable conditions in a complete layout.
+`Diagnostic::severity` returns the `Severity` of each condition.
+Invalid input and exhausted limits return `LayoutError` without a partial result.
 `font.missing-glyph` reports a grapheme no registered face covers, and `font.unknown-family` reports a span family no registered face declares.
 
 ```rust no_run

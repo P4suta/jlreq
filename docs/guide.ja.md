@@ -47,7 +47,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     for glyph in layout.glyphs() {
         if let Some(font) = layout.font(glyph.font_id()) {
-            // レンダラーが1グリフを描くのに必要な情報一式:
+            let transform: jlreq::CoordinateTransform = glyph.transform();
+            let advance: jlreq::Displacement = glyph.advance();
             let _draw = (
                 font.bytes(),
                 font.face_index(),
@@ -56,7 +57,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 glyph.font_size_26_6().units(),
                 glyph.variations(),
                 font.synthesis(),
-                glyph.transform(),
+                transform,
+                advance.x_26_6(),
+                advance.y_26_6(),
             );
         }
     }

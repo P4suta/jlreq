@@ -53,7 +53,9 @@ Concretely:
 `TextLine::origin` is the same corner of the line's text cell — inline-start, block-**start** — which is not the same convention, because a line grows away from its origin along the block axis while a glyph's origin sits at the far end of its own.
 
 A tate-chu-yoko run is set upright inside vertical text, and that is all it changes.
-Its members stand in the column like every other cell on their line: the axes are the paragraph's, the corner rule is the same, and only the glyph's own orientation — reported as `GlyphTransform::TateChuYoko`, and the direction of its `advance_x` — differs.
+Its members follow the paragraph's axes and the same corner rule as the other cells on their line.
+Only the orientation differs.
+`CoordinateTransform::TateChuYoko` keeps each member upright, and `glyph.advance().x()` gives its horizontal advance.
 Along the inline axis the whole run stands at **one** position and occupies one em of it, however many members it holds.
 Across the column each member gets its own advance and they sit side by side, and the line's block extent is `max(em, members × advance)` — a run wider than the em widens its line, which is intended.
 The run then stands centered in whatever that comes to;
