@@ -46,8 +46,10 @@ fn no_source_calls_an_old_accessor() {
         include_str!("../src/engine/result.rs"),
         include_str!("../src/flow.rs"),
         include_str!("../src/verify.rs"),
+        include_str!("../examples/editing.rs"),
+        include_str!("../examples/render_svg.rs"),
     ];
-    assert_eq!(sources.map(old_calls), [0; 3]);
+    assert_eq!(sources.map(old_calls), [0; 5]);
 }
 
 #[test]
