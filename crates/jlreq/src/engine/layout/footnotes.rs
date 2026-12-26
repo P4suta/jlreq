@@ -141,24 +141,24 @@ impl Rows {
                 source,
             });
         }
-        for &(id, placement) in layout.footnotes().iter().chain(layout.sidenotes()) {
+        for note in layout.footnotes().iter().chain(layout.sidenotes()) {
             let FootnotePlacement::Note {
                 index,
                 position,
                 rule,
-            } = placement
+            } = note.item
             else {
                 return Err(incomplete_page());
             };
             let line = notes
-                .get_mut(id)
+                .get_mut(note.index)
                 .and_then(|item| item.lines.get_mut(index))
                 .and_then(Option::take)
                 .ok_or_else(incomplete_page)?;
             self.0.push(Row {
                 line,
                 position,
-                source: Source::Margin(id, rule),
+                source: Source::Margin(note.index, rule),
             });
         }
         Ok(())

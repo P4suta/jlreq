@@ -11119,6 +11119,25 @@ mod tests {
     }
 
     #[test]
+    fn the_facade_uses_each_registration_to_recover_the_page_source() {
+        let root = workspace_root().expect("workspace");
+        let tree = Tree::load(&root).expect("tracked sources");
+        let images = tree
+            .text("crates/jlreq/src/document/illustrations.rs")
+            .unwrap();
+        let layout = tree.text("crates/jlreq/src/engine/layout.rs").unwrap();
+        let notes = tree
+            .text("crates/jlreq/src/engine/layout/footnotes.rs")
+            .unwrap();
+        assert!(images.contains("wrapped.get(image.index)?"));
+        assert!(images.contains("relative.get(image.index)?"));
+        assert!(images.contains("Some(image.item.rule)"));
+        assert!(layout.contains(".get(fragment.index)"));
+        assert!(notes.contains(".get_mut(note.index)"));
+        assert!(notes.contains("Source::Margin(note.index, rule)"));
+    }
+
+    #[test]
     fn page_inputs_keep_the_name_of_each_count_and_gap() {
         let layout = "crates/jlreq/src/engine/layout.rs";
         let replay = "crates/jlreq/src/replay.rs";

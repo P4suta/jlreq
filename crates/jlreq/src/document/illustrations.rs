@@ -191,13 +191,18 @@ impl PlacedIllustration {
             });
         let mut placed = vec![None; images.len()];
         for result in results {
-            for &(index, position) in result.illustrations() {
-                let &(id, pic) = wrapped.get(index)?;
-                *placed.get_mut(id)? = Some(Self::place(pic, position, mode, None));
+            for image in result.illustrations() {
+                let &(id, pic) = wrapped.get(image.index)?;
+                *placed.get_mut(id)? = Some(Self::place(pic, image.item, mode, None));
             }
-            for &(index, position, kind) in result.relative_illustrations() {
-                let &(id, pic) = relative.get(index)?;
-                *placed.get_mut(id)? = Some(Self::place(pic, position, mode, Some(kind)));
+            for image in result.relative_illustrations() {
+                let &(id, pic) = relative.get(image.index)?;
+                *placed.get_mut(id)? = Some(Self::place(
+                    pic,
+                    image.item.position,
+                    mode,
+                    Some(image.item.rule),
+                ));
             }
         }
         let mut ordered = placed.into_iter().collect::<Option<Vec<_>>>()?;
