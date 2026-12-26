@@ -177,8 +177,8 @@ fn replay_uses_the_parallel_line_gap_when_the_note_gap_is_absent() {
     ] {
         let input = format!("{prefix}{fields}\n");
         let saved = jlreq::replay::read(&input).expect("a valid area");
-        let page = saved.options().page_format().expect("a page");
-        let area = page.parallel_area().expect("a parallel area");
+        let saved_page = saved.options().page_format().expect("a page");
+        let area = saved_page.parallel_area().expect("a parallel area");
         assert_eq!(area.line_gap().to_bits(), line.to_bits(), "{fields}");
         assert_eq!(area.note_gap().to_bits(), note.to_bits(), "{fields}");
     }
