@@ -625,13 +625,13 @@ fn main() {}
             .iter()
             .filter(|fence| SOURCES.contains(&fence.file) && fence.mode != Mode::Skip)
             .collect();
-        assert_eq!(checked.len(), 22);
+        assert_eq!(checked.len(), 23);
         assert_eq!(
             checked
                 .iter()
                 .filter(|fence| fence.mode == Mode::Run)
                 .count(),
-            11
+            12
         );
         assert_eq!(
             checked
