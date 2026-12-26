@@ -3128,13 +3128,13 @@ mod tests {
         ),
         (
             "crates/jlreq-core/src/region/page_plan.rs",
-            "self.orphan = orphan;",
-            "self.orphan = widow;",
+            "self.orphan = lines;",
+            "self.widow = lines;",
         ),
         (
             "crates/jlreq-core/src/region/page_plan.rs",
-            "self.widow = widow;",
-            "self.widow = orphan;",
+            "self.widow = lines;",
+            "self.orphan = lines;",
         ),
         (
             "crates/jlreq-core/src/region/page_plan.rs",
@@ -11352,11 +11352,8 @@ mod tests {
                 ".grid_span(1, InlineExtent::zero())",
             ),
             (area, "size.block().half_rounded_up()", "size.block()"),
-            (
-                area,
-                "note_gap.unwrap_or(line_gap)",
-                "note_gap.unwrap_or(BlockExtent::zero())",
-            ),
+            (area, "self.line_gap = gap;", "self.note_gap = gap;"),
+            (area, "self.note_gap = gap;", "self.line_gap = gap;"),
             (area, "self.cell >= body", "self.cell > body"),
             (
                 area,
