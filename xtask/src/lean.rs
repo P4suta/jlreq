@@ -11119,6 +11119,22 @@ mod tests {
     }
 
     #[test]
+    fn page_inputs_keep_the_name_of_each_count_and_gap() {
+        let root = workspace_root().expect("workspace");
+        let tree = Tree::load(&root).expect("tracked sources");
+        let layout = tree.text("crates/jlreq/src/engine/layout.rs").unwrap();
+        let replay = tree.text("crates/jlreq/src/replay.rs").unwrap();
+        let notes = tree.text("crates/jlreq/src/replay/parallel.rs").unwrap();
+        assert!(layout.contains(".with_orphan(format.orphan().get())"));
+        assert!(layout.contains(".with_widow(format.widow().get())"));
+        assert!(replay.contains(".with_orphan(minimum(OptionField::OrphanLines)?)"));
+        assert!(replay.contains(".with_widow(minimum(OptionField::WidowLines)?)"));
+        assert!(replay.contains("(OptionField::OrphanLines, format.orphan())"));
+        assert!(replay.contains("(OptionField::WidowLines, format.widow())"));
+        assert!(notes.contains(".with_note_gap(spacing(Key::ParallelNoteGap)?.unwrap_or(line))"));
+    }
+
+    #[test]
     fn saved_parallel_areas_retain_units_edges_and_spread_selection() {
         let area = "crates/jlreq-core/src/region/grid/parallel/area.rs";
         let page = "crates/jlreq/src/pages/parallel.rs";

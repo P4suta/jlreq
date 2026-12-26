@@ -510,9 +510,9 @@ impl LayoutEngine {
             .parallel_area()
             .map(|area| footnotes::parallel::options(options, area))
             .transpose()?;
-        let (orphan, widow) = format.line_minima();
         let mut pages = jlreq_core::PagePlan::new(format.grid)
-            .with_minima(orphan.get(), widow.get())
+            .with_orphan(format.orphan().get())
+            .with_widow(format.widow().get())
             .with_blank_lines();
         for (index, segment) in segments.iter().enumerate() {
             let block = state.document.block_at(segment.content.start);
