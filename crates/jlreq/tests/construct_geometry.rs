@@ -78,7 +78,7 @@ fn a_warichu_is_half_size_and_fills_the_em_its_line_reserved()
 
         let line = &layout.lines()[0];
         ensure_eq!(
-            line.block_extent_fixed().units(),
+            line.block_extent_26_6().units(),
             EM,
             "{mode:?}: a warichu takes the space of one line"
         );
@@ -97,7 +97,7 @@ fn a_warichu_is_half_size_and_fills_the_em_its_line_reserved()
         for glyph in line.glyphs() {
             let inside = glyph.source_range().start >= 9 && glyph.source_range().end <= 15;
             ensure_eq!(
-                glyph.font_size_fixed().units(),
+                glyph.font_size_26_6().units(),
                 if inside { EM / 2 } else { EM },
                 "{mode:?}: {:?}",
                 glyph.source_range()
@@ -129,7 +129,7 @@ fn a_tate_chu_yoko_run_is_centered_in_its_line_at_every_member_count()
         let run = members * EM;
         let extent = EM.max(run);
         ensure_eq!(
-            line.block_extent_fixed().units(),
+            line.block_extent_26_6().units(),
             extent,
             "{members} member(s): the line is as wide as the run needs"
         );
@@ -174,7 +174,7 @@ fn a_furiwake_fills_the_columns_its_line_reserved() -> Result<(), Box<dyn std::e
 
         let line = &layout.lines()[0];
         ensure_eq!(
-            (line.origin().y_26_6(), line.block_extent_fixed().units()),
+            (line.origin().y_26_6(), line.block_extent_26_6().units()),
             (0, reserved),
             "{columns} columns: the line reserves an em per column"
         );
@@ -355,8 +355,8 @@ fn a_three_part_ruby_is_condensed_across_the_inline_axis() -> Result<(), Box<dyn
                 .collect();
             ensure_eq!(ruby.len(), 3, "{mode:?}: the reading is three clusters");
             for glyph in &ruby {
-                ensure_eq!(glyph.font_size_fixed().units(), EM / 2, "{mode:?}");
-                ensure_eq!(glyph.inline_size_fixed().units(), inline_em, "{mode:?}");
+                ensure_eq!(glyph.font_size_26_6().units(), EM / 2, "{mode:?}");
+                ensure_eq!(glyph.inline_size_26_6().units(), inline_em, "{mode:?}");
 
                 ensure!(
                     (glyph.inline_size() - f32::from(i16::try_from(inline_em)?) / 64.0).abs()
@@ -405,8 +405,8 @@ fn two_readings_in_one_document_can_be_set_at_two_sizes() -> Result<(), Box<dyn 
         .filter(|glyph| glyph.construct().is_some())
         .map(|glyph| {
             (
-                glyph.font_size_fixed().units(),
-                glyph.inline_size_fixed().units(),
+                glyph.font_size_26_6().units(),
+                glyph.inline_size_26_6().units(),
             )
         })
         .collect();

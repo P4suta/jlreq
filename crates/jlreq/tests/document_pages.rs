@@ -1446,7 +1446,7 @@ fn check_printed_pair(
     ensure_eq!(title.line().glyphs().len(), 1);
     ensure_eq!(folio.text(), number);
     ensure_eq!(folio.line().range(), 0..1);
-    ensure_eq!(folio.line().bounds().as_26_6().1, bottom);
+    ensure_eq!(folio.line().bounds().y_26_6(), bottom);
     ensure_eq!(folio.line().glyphs().len(), 1);
     Ok(())
 }
