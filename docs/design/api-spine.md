@@ -84,7 +84,8 @@ Consumers can therefore inspect, diff, or serialize a document without a paralle
 
 ## Page layout and editing
 
-`LayoutOptions::for_pages` takes a `PageFormat` with the body size, characters per line, lines per column, and column count.
+`LayoutOptions::for_pages` takes a `PageFormat`, and a `PageFormat` takes the body size and a `GridCounts` value.
+The fields of a `GridCounts` name the characters per line, the lines per column, and the columns.
 `PageFormat::with_gaps` sets the line and column gaps in the same units.
 The [grid dimensions](../adr/derive-page-geometry-from-the-character-grid.md) exclude the gap after the last line and the last column.
 The page search uses the available width at each line to choose text breaks.
