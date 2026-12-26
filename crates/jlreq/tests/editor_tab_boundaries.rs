@@ -304,7 +304,7 @@ fn tab_cells_keep_their_paragraph_block_position_and_flow() -> Result<(), Fixtur
             ensure_eq!(selected.len(), 1_usize, "{mode:?}: tab-only paragraph");
             ensure_eq!(selected.first().copied(), Some(line.bounds()));
         }
-        let plan = RegionPlan::try_new(FIRST_STOP)?.build()?;
+        let plan = RegionPlan::builder(FIRST_STOP)?.build()?;
         let flow = layout.flow(&plan)?;
         ensure_eq!(flow.placed(), 0_usize..layout.lines().len());
         ensure_eq!(

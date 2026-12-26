@@ -49,7 +49,7 @@ fn expect_regions(
     offsets: &[usize],
     expected: &[Range<usize>],
 ) -> Result<(), FixtureError> {
-    let plan = RegionPlan::try_new(REGION_EXTENT)?.build()?;
+    let plan = RegionPlan::builder(REGION_EXTENT)?.build()?;
     let actual: Vec<_> = layout
         .flow_breaking_before(&plan, offsets)?
         .regions()
@@ -120,7 +120,7 @@ fn a_region_cap_reports_the_unplaced_line_after_source_offset_breaks() -> Result
     const TWO_REGIONS: usize = 2;
     for mode in WritingMode::ALL {
         let layout = layout(mode)?;
-        let plan = RegionPlan::try_new(REGION_EXTENT)?
+        let plan = RegionPlan::builder(REGION_EXTENT)?
             .count(TWO_REGIONS)
             .build()?;
         let flowed = layout.flow_breaking_before(&plan, &[1_usize, THIRD_START])?;

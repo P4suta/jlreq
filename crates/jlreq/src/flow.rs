@@ -25,17 +25,26 @@ pub struct RegionPlan {
 }
 
 impl RegionPlan {
+    /// Start a plan whose regions each offer `extent` along the block axis.
+    ///
+    /// # Errors
+    ///
+    /// `layout.invalid-option` when the extent isn't a positive number that 26.6 fixed point can hold.
+    pub fn builder(extent: f32) -> Result<RegionPlanBuilder, LayoutError> {
+        Ok(RegionPlanBuilder {
+            inner: jlreq_core::RegionPlan::builder(block_extent(
+                positive(extent, OptionKind::LineExtent)?.raw(),
+            )),
+        })
+    }
+
     /// Begin a plan whose regions each offer `extent` of block axis.
     ///
     /// # Errors
     ///
     /// `layout.invalid-option` when the extent is not a finite positive value 26.6 fixed point can hold.
     pub fn try_new(extent: f32) -> Result<RegionPlanBuilder, LayoutError> {
-        Ok(RegionPlanBuilder {
-            inner: jlreq_core::RegionPlan::builder(block_extent(
-                positive(extent, OptionKind::LineExtent)?.raw(),
-            )),
-        })
+        Self::builder(extent)
     }
 
     /// The block extent every region offers once the stated leading ones are past.
