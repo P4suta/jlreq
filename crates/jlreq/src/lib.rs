@@ -64,7 +64,7 @@ pub use document::{
     Anchor, Document, DocumentBlock, DocumentBuilder, Illustration, InlineConstruct, MetricsFrame,
     ParagraphStyle, PlacedIllustration, RubyOptions, SpanStyle, Table, TableFragment, TextRole,
 };
-pub use engine::{LayoutContext, LayoutEngine, TracedLayoutEngine};
+pub use engine::{LayoutEngine, TracedLayoutEngine};
 pub use error::{LayoutError, OptionKind, Resource};
 pub use flow::{Flow, Region, RegionPlan, RegionPlanBuilder};
 pub use font::{
