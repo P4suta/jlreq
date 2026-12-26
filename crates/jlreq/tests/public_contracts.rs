@@ -25,6 +25,25 @@ const COUNTS: GridCounts = GridCounts {
 };
 
 #[test]
+fn parallel_note_gaps_keep_the_other_distance() {
+    let size = FontSize::try_new(8.0).unwrap();
+    let base = jlreq::ParallelNoteArea::try_new(jlreq::ParallelNoteEdge::Head, size, 15).unwrap();
+    assert_eq!(base.clearance(), None);
+    let line = base.with_line_gap(1.25).unwrap();
+    assert_eq!(line.line_gap().to_bits(), 1.25_f32.to_bits());
+    assert_eq!(line.note_gap().to_bits(), base.note_gap().to_bits());
+    let note = base.with_note_gap(2.75).unwrap();
+    assert_eq!(note.note_gap().to_bits(), 2.75_f32.to_bits());
+    assert_eq!(note.line_gap().to_bits(), base.line_gap().to_bits());
+    let gaps = note.with_line_gap(1.25).unwrap();
+    assert_eq!(gaps, line.with_note_gap(2.75).unwrap());
+    let area = gaps.with_clearance(3.5).unwrap();
+    assert_eq!(area.clearance().map(f32::to_bits), Some(3.5_f32.to_bits()));
+    assert!(area.with_line_gap(-1.0).is_err());
+    assert!(area.with_note_gap(f32::NAN).is_err());
+}
+
+#[test]
 fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let size = FontSize::try_new(12.0).unwrap();
     let base = PageFormat::try_new(size, COUNTS).unwrap();
