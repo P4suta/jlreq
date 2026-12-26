@@ -11,16 +11,23 @@ mod options_support;
 use options_support::layout_options;
 
 use jlreq::{
-    DocumentBuilder, FontLibrary, FontSize, FontVariation, LayoutError, LayoutOptions, LineExtent,
-    OpenTypeTag, OptionKind, PageFormat, ParagraphStyle, ResourceLimits, RubyScale, SpanStyle,
-    Style, TabAlignment,
+    DocumentBuilder, FontLibrary, FontSize, FontVariation, GridCounts, LayoutError, LayoutOptions,
+    LineExtent, OpenTypeTag, OptionKind, PageFormat, ParagraphStyle, ResourceLimits, RubyScale,
+    SpanStyle, Style, TabAlignment,
     core::{CompositionLimits, Size},
+};
+
+/// Three different counts, so that an exchange of two changes the page.
+const COUNTS: GridCounts = GridCounts {
+    characters_per_line: 15,
+    lines_per_column: 8,
+    columns: 2,
 };
 
 #[test]
 fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let size = FontSize::try_new(12.0).unwrap();
-    let base = PageFormat::try_new(size, 15, 8, 2).unwrap();
+    let base = PageFormat::try_new(size, COUNTS).unwrap();
     assert_eq!(base.font_size(), size);
     assert_eq!(base.line_minima(), (NonZeroU16::MIN, NonZeroU16::MIN));
     let orphan = NonZeroU16::new(2).unwrap();
@@ -157,12 +164,16 @@ fn layout_options_start_from_a_line_extent_and_a_font_size() {
 fn option_errors_identify_the_rejected_dimension() {
     let options = layout_options(64.0, 12.0).unwrap();
     let size = FontSize::try_new(12.0).unwrap();
-    let page = PageFormat::try_new(size, 15, 8, 2).unwrap();
+    let page = PageFormat::try_new(size, COUNTS).unwrap();
+    let overlong = GridCounts {
+        characters_per_line: 8_388_608,
+        ..COUNTS
+    };
     let tag = OpenTypeTag::try_new("wght").unwrap();
     let mut document = DocumentBuilder::new("ab");
     for (error, expected) in [
         (
-            PageFormat::try_new(FontSize::try_new(1.0).unwrap(), 8_388_608, 1, 1).unwrap_err(),
+            PageFormat::try_new(FontSize::try_new(1.0).unwrap(), overlong).unwrap_err(),
             OptionKind::PageFormat,
         ),
         (
@@ -351,7 +362,7 @@ fn page_label_diagnostics_and_column_indices_belong_to_the_rendered_page() {
     fonts
         .register_font(font_test_data::NOTO_SANS_JP_CFF)
         .unwrap();
-    let format = PageFormat::try_new(FontSize::try_new(16.0).unwrap(), 8, 4, 2).unwrap();
+    let format = PageFormat::try_new(FontSize::try_new(16.0).unwrap(), COUNTS).unwrap();
     let options = LayoutOptions::for_pages(format);
     let layout = jlreq::layout_document(&builder.build().unwrap(), &fonts, options).unwrap();
     let page = layout.pages().first().unwrap();

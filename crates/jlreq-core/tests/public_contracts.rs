@@ -4,6 +4,10 @@
 
 //! Check the published limits, typed coordinates and page policies independently.
 
+mod grid_support;
+
+use grid_support::GridOfCells;
+
 use jlreq_core::{
     BlockExtent, BlockHeading, Composer, CompositionLimits, Endnote, FlowLine, FootnotePlacement,
     Frame, InlineExtent, InlineHeading, InvariantId, PageError, PageGrid, PageLabels, PagePlan,
@@ -176,7 +180,7 @@ fn notes_distinguish_default_spacing_from_requested_lengths() {
 
 #[test]
 fn suppressing_one_page_label_leaves_the_other_in_place() {
-    let grid = PageGrid::new(8, 10, 8, 1).unwrap();
+    let grid = PageGrid::of_cells(8, 10, 8, 1).unwrap();
     let size = Size::square(4).unwrap();
     let labels = PageLabels::new(Some(size), Some(size));
     assert_eq!(
@@ -215,7 +219,7 @@ fn suppressing_one_page_label_leaves_the_other_in_place() {
 
 #[test]
 fn the_blank_line_policy_reserves_a_trailing_empty_paragraph() {
-    let grid = PageGrid::new(8, 4, 3, 1).unwrap();
+    let grid = PageGrid::of_cells(8, 4, 3, 1).unwrap();
     let empty = ShapedText::new("", Size::square(8).unwrap(), Frame::FullEm, []).unwrap();
     let text = Paragraph::builder(empty, InlineExtent::from_units(32))
         .build()
@@ -354,7 +358,7 @@ fn both_axis_exports_accept_the_same_typed_coordinates() {
 #[test]
 fn placements_preserve_the_identity_of_heading_body_and_note() {
     use jlreq_core::{FootnoteLine, PageElement, PageElementKind};
-    let grid = PageGrid::new(8, 4, 8, 1).unwrap();
+    let grid = PageGrid::of_cells(8, 4, 8, 1).unwrap();
     let depth = BlockExtent::from_units(8);
     let note =
         FootnoteLine::new(1, InlineExtent::from_units(4), BlockExtent::from_units(4)).unwrap();

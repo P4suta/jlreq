@@ -98,7 +98,7 @@ pub use paragraph::{Alignment, Break, Paragraph, ParagraphBuilder, TabAlignment,
 pub use pipeline::Composer;
 pub use region::{
     BlockHeading, DividableTable, Endnote, Flow, FlowLine, FootnoteLine, FootnotePlacement,
-    HeadingStart, IllustratedRow, Illustration, IllustrationPosition, IllustrationSide,
+    GridCounts, HeadingStart, IllustratedRow, Illustration, IllustrationPosition, IllustrationSide,
     InlineHeading, LabelPosition, PageCursor, PageElement, PageElementKind, PageError, PageGrid,
     PageLabelPositions, PageLabels, PageLayout, PagePlan, PagePosition, ParallelNoteArea,
     ParallelNoteEdge, ParallelNoteLine, PlacedElement, Region, RegionPlan, RegionPlanBuilder,

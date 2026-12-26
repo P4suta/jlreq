@@ -14,8 +14,10 @@
 //! which also makes this file the worked catalogue of what each code actually means.
 
 mod composition_support;
+mod grid_support;
 mod text_support;
 use composition_support::FixtureError;
+use grid_support::GridOfCells;
 
 use std::collections::BTreeSet;
 use std::error::Error;
@@ -645,7 +647,7 @@ fn page_witnesses() -> Result<Vec<Witness>, InputError> {
     };
     let paragraph =
         Paragraph::builder(text("日", 1_000)?, InlineExtent::from_units(1_000)).build()?;
-    let grid = PageGrid::new(1_000, 1, 3, 1)?;
+    let grid = PageGrid::of_cells(1_000, 1, 3, 1)?;
     let cell = InlineExtent::from_units(500);
     let depth = BlockExtent::from_units(500);
     let image = WrappedIllustration::new(
@@ -692,7 +694,7 @@ fn page_witnesses() -> Result<Vec<Witness>, InputError> {
         (
             PageError::NoPlacement,
             "layout.line-does-not-fit",
-            PagePlan::new(PageGrid::new(500, 2, 1, 1)?),
+            PagePlan::new(PageGrid::of_cells(500, 2, 1, 1)?),
         ),
     ] {
         let result = Composer::new().compose_pages(&paragraph, &Style::default(), &plan);

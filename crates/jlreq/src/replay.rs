@@ -63,10 +63,10 @@ use crate::options::EmFraction;
 use crate::units::{MAX_UNITS_26_6, Positive26_6, to_f32};
 use crate::{
     Alignment, BaseDirection, Document, DocumentBuilder, FontLibrary, FontSize, FontSlant,
-    FontStyle, FontSynthesis, FontVariation, LayoutError, LayoutOptions, LineExtent, MetricsFrame,
-    OpenTypeFeature, OpenTypeTag, OptionKind, PageFormat, ParagraphStyle, ResourceLimits, RubyKind,
-    RubyRun, RubyScale, ScriptPosition, SpanStyle, TabAlignment, TabStop, TextLayout, Widow,
-    WritingMode,
+    FontStyle, FontSynthesis, FontVariation, GridCounts, LayoutError, LayoutOptions, LineExtent,
+    MetricsFrame, OpenTypeFeature, OpenTypeTag, OptionKind, PageFormat, ParagraphStyle,
+    ResourceLimits, RubyKind, RubyRun, RubyScale, ScriptPosition, SpanStyle, TabAlignment, TabStop,
+    TextLayout, Widow, WritingMode,
 };
 
 /// Version line for a legacy continuous bundle.
@@ -1702,11 +1702,15 @@ impl Reader {
                 "an option record needs a line extent or a complete page grid",
             ));
         };
-        let grid = PageFormat::try_new(em, number(chars)?, number(lines)?, number(columns)?)?
-            .gaps(
-                crate::units::block_extent(line_gap),
-                crate::units::inline_extent(non_negative_units(gap, OptionKind::ColumnGap)?),
-            )?;
+        let counts = GridCounts {
+            characters_per_line: number(chars)?,
+            lines_per_column: number(lines)?,
+            columns: number(columns)?,
+        };
+        let grid = PageFormat::try_new(em, counts)?.gaps(
+            crate::units::block_extent(line_gap),
+            crate::units::inline_extent(non_negative_units(gap, OptionKind::ColumnGap)?),
+        )?;
         let grid = parallel::read(fields, grid)?;
         let minimum = |key| {
             fields

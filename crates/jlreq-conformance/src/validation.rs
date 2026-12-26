@@ -369,12 +369,14 @@ fn page_grid(value: &Value) -> Result<jlreq_core::PageGrid, ValidationError> {
     let count = |key: &str, reason| positive_i32(page.get(key), key).map_err(|e| e.field(reason));
     let gap = |key: &str, reason| non_negative_i32(page.get(key), key).map_err(|e| e.field(reason));
     let em = count("em", "invalid page em")?;
-    let characters = count("characters_per_line", "invalid page characters_per_line")?;
-    let lines = count("lines_per_column", "invalid page lines_per_column")?;
-    let columns = count("columns", "invalid page columns")?;
+    let counts = jlreq_core::GridCounts {
+        characters_per_line: count("characters_per_line", "invalid page characters_per_line")?,
+        lines_per_column: count("lines_per_column", "invalid page lines_per_column")?,
+        columns: count("columns", "invalid page columns")?,
+    };
     let line_gap = gap("line_gap", "invalid page line_gap")?;
     let column_gap = gap("column_gap", "invalid page column_gap")?;
-    jlreq_core::PageGrid::new(em, characters, lines, columns)
+    jlreq_core::PageGrid::new(em, counts)
         .and_then(|grid| {
             grid.with_gaps(
                 jlreq_core::BlockExtent::from_units(line_gap),

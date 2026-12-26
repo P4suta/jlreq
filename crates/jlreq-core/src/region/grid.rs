@@ -37,6 +37,19 @@ const fn invalid_grid() -> InputError {
     )
 }
 
+/// The counts that define a kihon-hanmen in JLReq §2.4.1.
+///
+/// [`PageGrid::new`] refuses a count below one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct GridCounts {
+    /// Characters in a full line.
+    pub characters_per_line: i32,
+    /// Lines in each column.
+    pub lines_per_column: i32,
+    /// Columns on a page.
+    pub columns: i32,
+}
+
 /// A fixed character grid for one page, in the units of the measured text.
 ///
 /// The line gap runs along the block axis and the column gap along the inline axis.
@@ -194,12 +207,17 @@ impl PageGrid {
         self.line_extent.whole_cells(cell)
     }
 
-    /// Build a solid grid from a square character size and the three counts of JLReq §2.4.1.
+    /// Build a solid grid from a square character size and the counts of JLReq §2.4.1.
     ///
     /// # Errors
     ///
     /// Returns [`InputErrorCode::InvalidSize`] for nonpositive inputs or an extent beyond i32.
-    pub fn new(em: i32, characters: i32, lines: i32, columns: i32) -> Result<Self, InputError> {
+    pub fn new(em: i32, counts: GridCounts) -> Result<Self, InputError> {
+        let GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        } = counts;
         let cell = Size::square(em)?;
         let line_extent = cell
             .inline()
@@ -223,6 +241,24 @@ impl PageGrid {
             size: Size::new(inline, block)?,
             parallel: None,
         })
+    }
+
+    /// Build the grid of a test or a proof from four numbers in one fixed order.
+    ///
+    /// The numbers are the character size and the counts of characters, lines, and columns.
+    #[cfg(any(test, kani))]
+    pub(crate) fn of_cells(
+        em: i32,
+        characters: i32,
+        lines: i32,
+        columns: i32,
+    ) -> Result<Self, InputError> {
+        let counts = GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        };
+        Self::new(em, counts)
     }
 
     /// Replace the gaps on the grid using the formulas in JLReq §2.4.2.

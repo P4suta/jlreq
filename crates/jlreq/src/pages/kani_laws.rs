@@ -3,16 +3,24 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{FontSize, NoteFragment, Positive26_6, Rect};
-use jlreq_core::{PageGrid, WritingMode};
+use jlreq_core::{GridCounts, PageGrid, WritingMode};
 
 fn size(units: i32) -> FontSize {
     FontSize(Positive26_6::from_raw(units).expect("positive size"))
 }
 
+const fn counts(characters: i32, lines: i32, columns: i32) -> GridCounts {
+    GridCounts {
+        characters_per_line: characters,
+        lines_per_column: lines,
+        columns,
+    }
+}
+
 #[kani::proof]
 #[kani::unwind(4)]
 fn footnote_rows_merge_only_in_the_same_page_and_column() {
-    let grid = PageGrid::new(8, 4, 3, 2).expect("grid");
+    let grid = PageGrid::new(8, counts(4, 3, 2)).expect("grid");
     let column: usize = kani::any();
     kani::assume(column <= 2);
     let vertical = kani::any::<bool>();
@@ -184,7 +192,7 @@ fn parallel_area_replay_preserves_cells_and_edges() {
     } else {
         area
     };
-    let base = super::PageFormat::try_new(size(512), 2, 1, 1).expect("page grid");
+    let base = super::PageFormat::try_new(size(512), counts(2, 1, 1)).expect("page grid");
     let grid = base.with_parallel_area(area).expect("room for all cells");
     let restored = grid.parallel_area().expect("reserved area");
     kani::assert(
@@ -218,7 +226,7 @@ fn page_minima_preserve_order_and_dimensions() {
     use std::num::NonZeroU16;
     let first: NonZeroU16 = kani::any();
     let last: NonZeroU16 = kani::any();
-    let page = super::PageFormat::try_new(size(1024), 4, 3, 2).expect("page grid");
+    let page = super::PageFormat::try_new(size(1024), counts(4, 3, 2)).expect("page grid");
     let configured = page.with_line_minima(first, last);
     let (orphan, widow) = configured.line_minima();
     kani::assert(
@@ -280,7 +288,7 @@ fn running_heads_choose_copy_by_the_physical_page_number() {
 
 fn table_column(column: usize) -> (bool, usize) {
     use super::PageBody;
-    let grid = PageGrid::new(8, 4, 3, 2).expect("grid");
+    let grid = PageGrid::new(8, counts(4, 3, 2)).expect("grid");
     let place = |n| {
         grid.position(WritingMode::HorizontalTb, n, 0)
             .expect("column")

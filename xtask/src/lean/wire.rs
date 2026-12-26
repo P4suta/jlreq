@@ -2878,15 +2878,30 @@ fn request_fields(tree: &Tree, model: &Definitions) -> Result<(), Error> {
     model.check(&HEADER.replace("SPEC_REVISION", &revision.value()))
 }
 
-fn page_metric(stmt: &syn::Stmt) -> Result<(&'static str, &'static str), Error> {
+fn page_input(stmt: &syn::Stmt) -> Result<&syn::Expr, Error> {
+    if let syn::Stmt::Local(local) = stmt
+        && let Some(init) = &local.init
+    {
+        return Ok(&init.expr);
+    }
+    Err(Error::Unsupported("page metric reader"))
+}
+
+fn page_counts(stmt: &syn::Stmt) -> Result<[&syn::Expr; 3], Error> {
+    let unsupported = Error::Unsupported("named counts of a page");
+    let syn::Expr::Struct(counts) = page_input(stmt)? else {
+        return Err(unsupported);
+    };
+    let mut values = counts.fields.iter().map(|field| &field.expr);
+    match [values.next(), values.next(), values.next(), values.next()] {
+        [Some(characters), Some(lines), Some(columns), None] => Ok([characters, lines, columns]),
+        _ => Err(unsupported),
+    }
+}
+
+fn page_metric(input: &syn::Expr) -> Result<(&'static str, &'static str), Error> {
     let unsupported = Error::Unsupported("page metric reader");
-    let syn::Stmt::Local(local) = stmt else {
-        return Err(unsupported);
-    };
-    let Some(init) = &local.init else {
-        return Err(unsupported);
-    };
-    let syn::Expr::Try(read) = init.expr.as_ref() else {
+    let syn::Expr::Try(read) = input else {
         return Err(unsupported);
     };
     let syn::Expr::Call(call) = read.expr.as_ref() else {
@@ -2972,25 +2987,15 @@ fn document_fields(model: &Definitions, production: &str) -> Result<(), Error> {
     let (Some(reader), None) = (functions.next(), functions.next()) else {
         return Err(Error::Missing("page_grid".to_owned()));
     };
-    let [
-        _,
-        _,
-        _,
-        _,
-        em,
-        chars,
-        lines,
-        columns,
-        line_gap,
-        column_gap,
-        _,
-    ] = reader.block.stmts.as_slice()
-    else {
+    let [_, _, _, _, em, counts, line_gap, column_gap, _] = reader.block.stmts.as_slice() else {
         return Err(Error::Unsupported("six page dimensions"));
     };
+    let em = page_input(em)?;
+    let [characters, lines, columns] = page_counts(counts)?;
+    let [line_gap, column_gap] = [page_input(line_gap)?, page_input(column_gap)?];
     let mut grammar = DOCUMENT.to_owned();
     let mut projected = METRICS.to_owned();
-    for input in [em, chars, lines, columns, line_gap, column_gap] {
+    for input in [em, characters, lines, columns, line_gap, column_gap] {
         let (call, positive) = page_metric(input)?;
         grammar = grammar.replacen("READ_METRIC", call, 1);
         projected = projected.replacen("POSITIVE_METRIC", positive, 1);
@@ -4305,12 +4310,14 @@ const DOCUMENT: &str = r#"fn page_grid(value: &Value) -> Result<jlreq_core::Page
     let count = |key: &str, reason| positive_i32(page.get(key), key).map_err(|e| e.field(reason));
     let gap = |key: &str, reason| non_negative_i32(page.get(key), key).map_err(|e| e.field(reason));
     let em = READ_METRIC("em", "invalid page em")?;
-    let characters = READ_METRIC("characters_per_line", "invalid page characters_per_line")?;
-    let lines = READ_METRIC("lines_per_column", "invalid page lines_per_column")?;
-    let columns = READ_METRIC("columns", "invalid page columns")?;
+    let counts = jlreq_core::GridCounts {
+        characters_per_line: READ_METRIC("characters_per_line", "invalid page characters_per_line")?,
+        lines_per_column: READ_METRIC("lines_per_column", "invalid page lines_per_column")?,
+        columns: READ_METRIC("columns", "invalid page columns")?,
+    };
     let line_gap = READ_METRIC("line_gap", "invalid page line_gap")?;
     let column_gap = READ_METRIC("column_gap", "invalid page column_gap")?;
-    jlreq_core::PageGrid::new(em, characters, lines, columns)
+    jlreq_core::PageGrid::new(em, counts)
         .and_then(|grid| {
             grid.with_gaps(
                 jlreq_core::BlockExtent::from_units(line_gap),

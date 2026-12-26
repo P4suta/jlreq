@@ -449,7 +449,7 @@ mod tests {
 
     #[test]
     fn ending_a_block_must_account_for_each_pending_sidenote() {
-        let plan = PagePlan::new(PageGrid::new(8, 4, 4, 2).expect("grid"));
+        let plan = PagePlan::new(PageGrid::of_cells(8, 4, 4, 2).expect("grid"));
         let at = PageSlot {
             ordinal: 1,
             used: 2,

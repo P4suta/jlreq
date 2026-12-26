@@ -4,7 +4,10 @@
 
 //! Compare the joint page search with every division of a short measured paragraph.
 
+mod grid_support;
 mod text_support;
+
+use grid_support::GridOfCells;
 
 use core::cmp::Reverse;
 use jlreq_core::{
@@ -129,7 +132,7 @@ fn measured_plan(
 
 #[test]
 fn every_short_page_prefers_the_minimal_score_then_the_earliest_cuts() {
-    let grid = PageGrid::new(1000, 4, 3, 1).expect("grid");
+    let grid = PageGrid::of_cells(1000, 4, 3, 1).expect("grid");
     let mut bands = BTreeSet::new();
     for band in 0..64_usize {
         let cells =

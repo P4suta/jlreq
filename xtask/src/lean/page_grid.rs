@@ -923,11 +923,15 @@ impl Reader {
                 "an option record needs a line extent or a complete page grid",
             ));
         };
-        let grid = PageFormat::try_new(em, number(chars)?, number(lines)?, number(columns)?)?
-            .gaps(
-                crate::units::block_extent(line_gap),
-                crate::units::inline_extent(non_negative_units(gap, OptionKind::ColumnGap)?),
-            )?;
+        let counts = GridCounts {
+            characters_per_line: number(chars)?,
+            lines_per_column: number(lines)?,
+            columns: number(columns)?,
+        };
+        let grid = PageFormat::try_new(em, counts)?.gaps(
+            crate::units::block_extent(line_gap),
+            crate::units::inline_extent(non_negative_units(gap, OptionKind::ColumnGap)?),
+        )?;
         let grid = parallel::read(fields, grid)?;
         let minimum = |key| {
             fields
@@ -9343,7 +9347,12 @@ impl PageGrid {
         self.line_extent.whole_cells(cell)
     }
 
-    pub fn new(em: i32, characters: i32, lines: i32, columns: i32) -> Result<Self, InputError> {
+    pub fn new(em: i32, counts: GridCounts) -> Result<Self, InputError> {
+        let GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        } = counts;
         let cell = Size::square(em)?;
         let line_extent = cell
             .inline()

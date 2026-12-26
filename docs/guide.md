@@ -279,7 +279,38 @@ A successful `layout_document` call returns the complete `TextLayout`.
 ## Compose pages
 
 Pass `LayoutOptions::for_pages(format)` to `layout_document` to choose line and column breaks together.
-For example, `PageFormat::try_new(FontSize::try_new(8.0)?, 19, 40, 2)?.with_gaps(4.0, 16.0)?` gives a horizontal grid 320 units wide and 476 units high.
+A `PageFormat` takes the size of a character and the counts of its grid:
+
+```rust
+use jlreq::{DocumentBuilder, FontLibrary, FontSize, GridCounts, LayoutOptions, PageFormat};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let font_path = std::env::args()
+        .nth(1)
+        .ok_or("pass a font file, e.g. NotoSansJP-Regular.otf")?;
+
+    let counts = GridCounts {
+        characters_per_line: 19,
+        lines_per_column: 40,
+        columns: 2,
+    };
+    let format = PageFormat::try_new(FontSize::try_new(8.0)?, counts)?.with_gaps(4.0, 16.0)?;
+    let area = format.bounds(jlreq::WritingMode::HorizontalTb);
+    assert_eq!((area.width(), area.height()), (320.0, 476.0));
+
+    let text = "日本語組版";
+    let mut document = DocumentBuilder::new(text);
+    document.paragraph("body", 0..text.len())?;
+
+    let mut fonts = FontLibrary::new();
+    fonts.register_font(std::fs::read(font_path)?)?;
+    let options = LayoutOptions::for_pages(format);
+    let layout = jlreq::layout_document(&document.build()?, &fonts, options)?;
+    assert_eq!(layout.pages().len(), 1);
+    Ok(())
+}
+```
+
 Use `LineExtent::try_new(152.0)?` with the same font size for continuous text at the same line length.
 
 Call `DocumentBuilder::page_labels` before `build` to print titles and page numbers.

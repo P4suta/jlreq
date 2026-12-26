@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 #[kani::proof]
 #[kani::unwind(2)]
 fn section_overflow_starts_in_the_first_column_of_the_following_page() {
-    let grid = PageGrid::new(8, 4, 3, 2).expect("two columns");
+    let grid = PageGrid::of_cells(8, 4, 3, 2).expect("two columns");
     let plan = PagePlan::new(grid);
     let index: usize = kani::any();
     let dest = plan.side_overflow(index);
@@ -35,7 +35,7 @@ fn section_overflow_starts_in_the_first_column_of_the_following_page() {
 #[kani::proof]
 #[kani::unwind(2)]
 fn surplus_after_a_sidenote_moves_the_separator_against_the_body() {
-    let grid = PageGrid::new(8, 4, 3, 2).expect("two columns");
+    let grid = PageGrid::of_cells(8, 4, 3, 2).expect("two columns");
     let plan = PagePlan::new(grid);
     let space: i32 = kani::any();
     kani::assume((0..=24).contains(&space));
@@ -102,7 +102,7 @@ fn a_table_continuation_limits_the_pending_sidenote() {
 }
 
 fn two_sidenotes() -> PagePlan {
-    let grid = PageGrid::new(8, 4, 3, 2).expect("grid");
+    let grid = PageGrid::of_cells(8, 4, 3, 2).expect("grid");
     let mut plan = PagePlan::new(grid);
     let mark = |i, id| super::Note {
         mark: (i, 0),
@@ -203,7 +203,7 @@ fn both_pages_release_their_sidenotes_in_reference_order() {
 fn a_sidenote_in_the_final_column_leaves_no_unplaced_lines() {
     let mut plan = two_sidenotes();
     let small = kani::any::<bool>();
-    plan.grid = PageGrid::new(8, 4, if small { 1 } else { 3 }, 2).expect("grid");
+    plan.grid = PageGrid::of_cells(8, 4, if small { 1 } else { 3 }, 2).expect("grid");
     let mut rows = Vec::with_capacity(2);
     let first = NoteRow {
         ordinal: 9,
@@ -276,7 +276,7 @@ fn the_next_spread_accepts_only_the_remaining_sidenote() {
 #[kani::proof]
 #[kani::unwind(3)]
 fn note_clearance_keeps_an_exact_body_fit_and_defers_the_heading() {
-    let grid = PageGrid::new(8, 4, 4, 2)
+    let grid = PageGrid::of_cells(8, 4, 4, 2)
         .expect("body grid")
         .with_gaps(block_extent(2), inline_extent(4))
         .expect("gaps");
@@ -315,7 +315,7 @@ fn note_clearance_keeps_an_exact_body_fit_and_defers_the_heading() {
 fn a_note_retries_below_the_heading_and_then_on_an_empty_page() {
     let depth = i32::from(kani::any::<u8>());
     kani::assume((1..=30).contains(&depth));
-    let grid = PageGrid::new(8, 4, 6, 2).expect("two columns");
+    let grid = PageGrid::of_cells(8, 4, 6, 2).expect("two columns");
     let plan = PagePlan::new(grid);
     let line = FootnoteLine::new(0, inline_extent(6), block_extent(depth)).expect("one note");
     let spans = super::SpanColumns::under_two_column_heading();
@@ -372,7 +372,7 @@ fn a_note_retries_below_the_heading_and_then_on_an_empty_page() {
 #[kani::proof]
 #[kani::unwind(3)]
 fn a_released_note_reserves_its_column_before_the_next_body_line() {
-    let grid = PageGrid::new(8, 4, 4, 2).expect("columns");
+    let grid = PageGrid::of_cells(8, 4, 4, 2).expect("columns");
     let plan = PagePlan::new(grid);
     let line = FootnoteLine::new(0, inline_extent(4), block_extent(4)).expect("note");
     let used: i32 = kani::any();

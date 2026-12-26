@@ -101,7 +101,7 @@ fn a_moved_heading_clears_the_existing_span() {
     use super::{HeadingStart, PagePlan, SpanColumns, WritingMode};
     use crate::axis::block_extent;
     use crate::region::{BlockHeading, PageGrid};
-    let plan = PagePlan::new(PageGrid::new(8, 4, 6, 4).expect("four columns"));
+    let plan = PagePlan::new(PageGrid::of_cells(8, 4, 6, 4).expect("four columns"));
     let mut spans = SpanColumns::default();
     spans.reserved.push((0, 3, 3));
     let forced: bool = kani::any();
@@ -187,7 +187,7 @@ fn a_shift_preserves_the_offset_below_the_next_heading() {
 fn a_picture_uses_the_first_column_with_enough_free_rows() {
     use super::{PagePlan, SpanColumns};
     use crate::region::PageGrid;
-    let plan = PagePlan::new(PageGrid::new(8, 4, 6, 8).expect("eight columns"));
+    let plan = PagePlan::new(PageGrid::of_cells(8, 4, 6, 8).expect("eight columns"));
     let mut spans = SpanColumns::default();
     spans.reserved.push((0, 7, 2));
     spans.reserved.push((1, 4, 3));
@@ -241,7 +241,7 @@ impl super::SpanColumns {
 fn the_first_changed_column_caps_a_heading_reservation() {
     use super::{PagePlan, SpanColumns};
     use crate::region::PageGrid;
-    let grid = PageGrid::new(8, 4, 6, 8).expect("eight columns");
+    let grid = PageGrid::of_cells(8, 4, 6, 8).expect("eight columns");
     let plan = PagePlan::new(grid);
     let ordinal = usize::from(kani::any::<u8>());
     let used = i32::from(kani::any::<u8>());
@@ -296,7 +296,7 @@ fn the_first_changed_column_caps_a_heading_reservation() {
 fn the_remaining_column_window_preserves_every_later_heading() {
     use super::SpanColumns;
     use crate::region::{BlockHeading, PageGrid, SpanningHeading};
-    let grid = PageGrid::new(8, 4, 8, 5).expect("five columns");
+    let grid = PageGrid::of_cells(8, 4, 8, 5).expect("five columns");
     let heading = BlockHeading::new(2).expect("two slots");
     let span_columns = i32::from(kani::any::<u8>());
     let requested = i32::from(kani::any::<u8>());

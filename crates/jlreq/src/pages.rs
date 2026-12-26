@@ -10,7 +10,7 @@ use crate::units::{
     Positive26_6, block_extent, inline_extent, non_negative, raw_block_extent, raw_inline_extent,
     to_f32,
 };
-use crate::{FontSize, LayoutError, OptionKind, Rect, WritingMode};
+use crate::{FontSize, GridCounts, LayoutError, OptionKind, Rect, WritingMode};
 
 mod parallel;
 
@@ -34,14 +34,9 @@ impl PageFormat {
     /// # Errors
     ///
     /// All three counts must be positive and the resulting page must fit the coordinate range.
-    pub fn try_new(
-        font_size: FontSize,
-        characters: i32,
-        lines: i32,
-        columns: i32,
-    ) -> Result<Self, LayoutError> {
+    pub fn try_new(font_size: FontSize, counts: GridCounts) -> Result<Self, LayoutError> {
         let em = font_size.0;
-        let grid = jlreq_core::PageGrid::new(em.raw(), characters, lines, columns)?;
+        let grid = jlreq_core::PageGrid::new(em.raw(), counts)?;
         let measure = Positive26_6::from_raw(raw_inline_extent(grid.line_extent()))
             .ok_or_else(invalid_page)?;
         Self {
