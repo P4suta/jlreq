@@ -18,11 +18,13 @@
 mod boundary_support;
 mod condition_support;
 mod equality_support;
+mod exact_support;
 mod options_support;
 
 use boundary_support::FixtureError;
 use condition_support::ensure;
 use equality_support::ensure_eq;
+use exact_support::Exact;
 use options_support::layout_options;
 
 use std::fmt::Write as _;
@@ -34,7 +36,7 @@ const HISTORICAL_GEOMETRY_CAPTURE_TEXT: &str = "\u{fffd}\u{fffd}\0\u{15}\0\u{1}\
 const LOSSLESS_GEOMETRY_CAPTURE_TEXT: &str =
     "\u{10ffff}bfcb0015000100000000000009e697a501004dbfcb00150047444546010000";
 
-/// A cell as [`jlreq::Rect::as_26_6`] reports it: x, y, width, height.
+/// The exact numbers of a cell: x, y, width, height.
 type Cell = (i32, i32, i32, i32);
 
 /// One of a cell's coordinates, picked by text axis rather than by screen name.
@@ -222,7 +224,7 @@ fn a_plain_horizontal_line_has_exactly_these_coordinates() -> Result<(), Box<dyn
 
     let line = &layout.lines()[0];
     ensure_eq!((line.origin().x_26_6(), line.origin().y_26_6()), (0, 0));
-    ensure_eq!(line.bounds().as_26_6(), (0, 0, 4096, 1024));
+    ensure_eq!(line.bounds().exact(), (0, 0, 4096, 1024));
 
     let mut rendered = String::new();
     for glyph in line.glyphs() {
@@ -231,7 +233,7 @@ fn a_plain_horizontal_line_has_exactly_these_coordinates() -> Result<(), Box<dyn
             "{:?} origin={:?} cell={:?}",
             glyph.source_range(),
             (glyph.origin().x_26_6(), glyph.origin().y_26_6()),
-            glyph.cell_bounds().as_26_6()
+            glyph.cell_bounds().exact()
         )?;
     }
     ensure_eq!(
@@ -258,14 +260,14 @@ fn a_class_boundary_spends_its_conditional_space_once() -> Result<(), Box<dyn st
         .glyphs()
         .iter()
         .map(|glyph| {
-            let (x, _, width, _) = glyph.cell_bounds().as_26_6();
-            x + width
+            let cell = glyph.cell_bounds();
+            cell.x_26_6() + cell.width_26_6()
         })
         .max()
         .unwrap_or_default();
     ensure_eq!(
         content,
-        line.inline_extent_fixed().units(),
+        line.inline_extent_26_6().units(),
         "the drawn line and the composed line are the same length"
     );
     Ok(())
@@ -291,7 +293,7 @@ fn a_tate_chu_yoko_run_occupies_one_inline_position() -> Result<(), Box<dyn std:
     let cells: Vec<(i32, i32, i32, i32)> = layout
         .glyphs()
         .filter(|glyph| glyph.transform() == jlreq::GlyphTransform::TateChuYoko)
-        .map(|glyph| glyph.cell_bounds().as_26_6())
+        .map(|glyph| glyph.cell_bounds().exact())
         .collect();
     ensure_eq!(cells.len(), 2, "the run holds both digits");
 
@@ -314,7 +316,7 @@ fn a_tate_chu_yoko_run_occupies_one_inline_position() -> Result<(), Box<dyn std:
     );
     ensure_eq!(
         across[0].0,
-        line.origin().x_26_6() - line.block_extent_fixed().units(),
+        line.origin().x_26_6() - line.block_extent_26_6().units(),
         "and the line is as wide as the run made it"
     );
     Ok(())
@@ -349,7 +351,7 @@ fn a_warichu_reads_the_way_its_writing_mode_does() -> Result<(), Box<dyn std::er
                 .ok_or_else(|| {
                     FixtureError::Mismatch(format!("{mode:?}: no glyph for {range:?}"))
                 })?;
-            Ok(glyph.cell_bounds().as_26_6())
+            Ok(glyph.cell_bounds().exact())
         };
         let (first_lane, second_lane) =
             ((cell(6..9)?, cell(9..12)?), (cell(12..15)?, cell(15..18)?));
@@ -413,11 +415,11 @@ fn an_offset_no_glyph_is_drawn_for_still_has_a_caret() -> Result<(), Box<dyn std
     let caret = layout
         .caret_rect(0, jlreq::Affinity::Downstream)
         .ok_or("no caret at the offset an editor opens at")?;
-    ensure_eq!(caret.as_26_6(), (0, 0, 1, 1024));
+    ensure_eq!(caret.exact(), (0, 0, 1, 1024));
     ensure_eq!(
         layout
             .caret_rect(0, jlreq::Affinity::Upstream)
-            .map(jlreq::Rect::as_26_6),
+            .map(Exact::exact),
         Some((0, 0, 1, 1024)),
         "both affinities answer, because neither has a glyph to prefer"
     );
@@ -426,7 +428,7 @@ fn an_offset_no_glyph_is_drawn_for_still_has_a_caret() -> Result<(), Box<dyn std
         .caret_rect(1, jlreq::Affinity::Upstream)
         .ok_or("no caret after the tab")?;
     ensure!(
-        after_tab.as_26_6().0 > caret.as_26_6().0,
+        after_tab.x_26_6() > caret.x_26_6(),
         "the caret after the tab is past the one before it: {after_tab:?}"
     );
 
@@ -452,13 +454,13 @@ fn a_line_may_hang_its_whole_tail_past_the_measure() -> Result<(), Box<dyn std::
             .glyphs()
             .iter()
             .map(|glyph| {
-                let (x, _, width, _) = glyph.cell_bounds().as_26_6();
-                x + width
+                let cell = glyph.cell_bounds();
+                cell.x_26_6() + cell.width_26_6()
             })
             .max()
             .unwrap_or_default();
         ensure!(
-            content > line.inline_extent_fixed().units(),
+            content > line.inline_extent_26_6().units(),
             "{text:?} no longer draws past what the line counts"
         );
         let report = jlreq::verify::inspect(&layout);
@@ -493,7 +495,7 @@ fn a_forced_break_leaves_a_line_that_accounts_for_itself() -> Result<(), Box<dyn
         for line in broken.lines() {
             let mut previous: Option<i32> = None;
             for glyph in line.glyphs() {
-                let (x, _, _, _) = glyph.cell_bounds().as_26_6();
+                let x = glyph.cell_bounds().x_26_6();
                 if let Some(before) = previous {
                     ensure!(
                         x >= before,
@@ -509,12 +511,12 @@ fn a_forced_break_leaves_a_line_that_accounts_for_itself() -> Result<(), Box<dyn
             broken
                 .lines()
                 .iter()
-                .map(|line| (line.range(), line.inline_extent_fixed().units()))
+                .map(|line| (line.range(), line.inline_extent_26_6().units()))
                 .collect::<Vec<_>>(),
             vec![(0..8, 1845), (8..10, second), (10..13, 512)]
         );
         for line in broken.lines() {
-            if line.inline_extent_fixed().units() > measure {
+            if line.inline_extent_26_6().units() > measure {
                 ensure!(
                     broken
                         .diagnostics()
@@ -523,7 +525,7 @@ fn a_forced_break_leaves_a_line_that_accounts_for_itself() -> Result<(), Box<dyn
                         .any(|diagnostic| diagnostic.range() == Some(line.range())),
                     "line {} reports {} against a measure of {measure} and no diagnostic names it",
                     line.index(),
-                    line.inline_extent_fixed().units()
+                    line.inline_extent_26_6().units()
                 );
             }
         }
@@ -533,7 +535,7 @@ fn a_forced_break_leaves_a_line_that_accounts_for_itself() -> Result<(), Box<dyn
     let whole = jlreq::layout(text, &fonts, options)?;
     for line in whole.lines() {
         ensure_eq!(
-            Some(line.inline_extent_fixed().units()),
+            Some(line.inline_extent_26_6().units()),
             cell_span(line),
             "line {} without a forced break",
             line.index()
@@ -547,7 +549,7 @@ fn cell_span(line: &jlreq::TextLine) -> Option<i32> {
     let cells = || {
         line.glyphs()
             .iter()
-            .map(|glyph| glyph.cell_bounds().as_26_6())
+            .map(|glyph| glyph.cell_bounds().exact())
     };
     let start = cells().map(|(x, _, _, _)| x).min().unwrap_or_default();
     let end = cells().try_fold(start, |last, (x, _, width, _)| {
