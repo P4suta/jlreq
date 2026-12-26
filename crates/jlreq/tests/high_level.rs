@@ -465,7 +465,7 @@ fn all_typed_constructs_and_ruby_modes_are_automatically_shaped() -> Result<(), 
     );
 
     let mut mono = DocumentBuilder::new("漢");
-    mono.mono_ruby(0..3, "字")?;
+    mono.mono_ruby(0..3, ["字"])?;
     let mono = mono.build()?;
     let mono_layout = jlreq::layout_document(&mono, &fonts, layout_options(120.0, 16.0)?)?;
     ensure!(
@@ -475,7 +475,7 @@ fn all_typed_constructs_and_ruby_modes_are_automatically_shaped() -> Result<(), 
     );
 
     let mut jukugo = DocumentBuilder::new("漢");
-    jukugo.jukugo_ruby(0..3, "字")?;
+    jukugo.jukugo_ruby(0..3, ["字"])?;
     let jukugo = jukugo.build()?;
     let jukugo_layout = jlreq::layout_document(&jukugo, &fonts, layout_options(120.0, 16.0)?)?;
     ensure!(
@@ -1925,7 +1925,7 @@ fn cross_paragraph_grapheme_and_mono_ruby_fail_atomically() -> Result<(), Box<dy
     );
 
     let mut mono = DocumentBuilder::new("漢字");
-    mono.mono_ruby(0..6, "か")?;
+    mono.ruby(0..6, "か", jlreq::RubyOptions::new(RubyKind::Mono))?;
     let mono = mono.build()?;
     ensure_eq!(
         expected_layout_error(jlreq::layout_document(

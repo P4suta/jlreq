@@ -26,7 +26,7 @@ use super::result::{
 use super::shaping::{
     ShapedRun, SpanText, aggregate_run, script_class, sentence_boundaries, shape_direction,
 };
-use crate::document::DocumentConstruct;
+use crate::document::{DocumentConstruct, grapheme_ranges};
 use crate::trace::{DocumentTrace, Fact, RunDirection, Script, Site};
 use crate::{
     Alignment, BaseDirection, Diagnostic, Document, DocumentBuilder, FontId, FontLibrary,
@@ -222,14 +222,6 @@ fn source_piece<'a>(source: &'a str, range: &Range<usize>) -> Result<&'a str, La
     source
         .get(range.clone())
         .ok_or_else(|| super::bidi::invalid_state(range.clone()))
-}
-
-/// The segmenter yields both the initial and the terminal byte positions.
-fn grapheme_ranges(source: &str) -> impl Iterator<Item = Range<usize>> + '_ {
-    GraphemeClusterSegmenter::new()
-        .segment_str(source)
-        .skip(1)
-        .scan(0, |start, end| Some(std::mem::replace(start, end)..end))
 }
 
 /// The fonts and the options of one call.
