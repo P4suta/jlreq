@@ -536,6 +536,32 @@ fn one_reading_per_base_survives_replay_and_wraps_in_both_modes() -> Result<(), 
 }
 
 #[test]
+fn invalid_readings_preserve_the_builder_and_report_the_affected_range()
+-> Result<(), Box<dyn Error>> {
+    let mut builder = DocumentBuilder::new("前\n漢字");
+    builder.group_ruby(0..3, "まえ")?;
+    let before = builder.build()?;
+    let missing = expected_layout_error(builder.mono_ruby(4..10, ["かん"]))?;
+    let mut readings = ["かん", "じ", "余", "末"].into_iter();
+    let extra = expected_layout_error(builder.jukugo_ruby(4..10, &mut readings))?;
+    ensure_eq!(readings.next(), Some("末"));
+    for error in [missing, extra] {
+        ensure_eq!(error.code(), "document.ruby-reading-count");
+        ensure_eq!(error.range(), Some(4..10));
+    }
+    let empty = expected_layout_error(builder.mono_ruby(4..10, ["かん", ""]))?;
+    ensure_eq!(empty.code(), "document.empty-ruby-annotation");
+    ensure_eq!(empty.range(), Some(7..10));
+    for range in [4..4, 5..10, 4..9, 4..usize::MAX] {
+        let error = expected_layout_error(builder.jukugo_ruby(range.clone(), ["かん", "じ"]))?;
+        ensure_eq!(error.code(), "document.invalid-construct-range");
+        ensure_eq!(error.range(), Some(range));
+    }
+    ensure_eq!(builder.build()?, before);
+    Ok(())
+}
+
+#[test]
 fn automatic_breaks_preserve_ruby_run_and_emphasis_boundaries() {
     let (fonts, _, _) = fixture_fonts().expect("valid fixture fonts");
     for mode in WritingMode::ALL {
