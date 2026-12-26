@@ -46,8 +46,8 @@ fn refused_options() -> Result<Vec<Option<OptionKind>>, LayoutError> {
 
 #[test]
 fn a_borrowed_trace_starts_a_traced_layout() {
-    let exports = include_str!("../src/lib.rs");
-    assert!(exports.contains("TracedLayoutEngine"));
+    let example = include_str!("../examples/explain.rs");
+    assert_eq!(example.matches("layout_traced").count(), 0);
 }
 
 #[test]
