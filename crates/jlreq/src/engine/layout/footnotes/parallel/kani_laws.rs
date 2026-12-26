@@ -3,12 +3,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::reference;
-use jlreq_core::{PageGrid, WritingMode};
+use jlreq_core::{GridCounts, PageGrid, WritingMode};
 
 #[kani::proof]
 #[kani::unwind(5)]
 fn parallel_lookup_follows_the_half_open_line_ranges() {
-    let grid = PageGrid::new(8, 2, 2, 1).expect("grid");
+    let counts = GridCounts {
+        characters_per_line: 2,
+        lines_per_column: 2,
+        columns: 1,
+    };
+    let grid = PageGrid::new(8, counts).expect("grid");
     let left = grid
         .position(WritingMode::HorizontalTb, 0, 0)
         .expect("first");

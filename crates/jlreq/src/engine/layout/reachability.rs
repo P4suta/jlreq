@@ -174,6 +174,20 @@ fn options() -> Result<LayoutOptions, LayoutError> {
 }
 
 /// A range clippy will not read as a literal, because the point of these is that they are empty or reversed and a literal one is a lint rather than a fixture.
+/// A page whose cells hold one character at the font size of [`options`].
+fn page_format(
+    characters: i32,
+    lines: i32,
+    columns: i32,
+) -> Result<jlreq::PageFormat, LayoutError> {
+    let counts = jlreq::GridCounts {
+        characters_per_line: characters,
+        lines_per_column: lines,
+        columns,
+    };
+    jlreq::PageFormat::try_new(options()?.font_size(), counts)
+}
+
 fn malformed(start: usize, end: usize) -> std::ops::Range<usize> {
     std::ops::Range { start, end }
 }
@@ -234,7 +248,7 @@ fn anchor_witnesses(found: &mut Vec<Attempt>, fonts: &FontLibrary) -> Result<(),
     let mut book = DocumentBuilder::new("日\n本");
     book.parallel_note("note", 0..FIRST_BASE_END, jlreq::Anchor::new("p", 0))?
         .paragraph("p", "日\n".len().."日\n本".len())?;
-    let page = jlreq::PageFormat::try_new(em, 2, 2, 1)?;
+    let page = page_format(2, 2, 1)?;
     found.push((
         "document.missing-parallel-area",
         code_of(jlreq::layout_document(
@@ -267,7 +281,7 @@ fn page_witnesses(found: &mut Vec<Attempt>, fonts: &FontLibrary) -> Result<(), W
     let mut line = layout.lines.pop().ok_or("missing source line")?;
     let glyph = line.glyphs.first_mut().ok_or("missing source character")?;
     glyph.x = i32::MAX;
-    let page = jlreq::PageFormat::try_new(options()?.font_size(), 1, 1, 2)?;
+    let page = page_format(1, 1, 2)?;
     let position = page
         .grid
         .position(jlreq_core::WritingMode::HorizontalTb, 1, 0)
