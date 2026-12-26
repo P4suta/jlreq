@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use jlreq::{
-    DocumentBuilder, FontLibrary, FontSize, FontStyle, LayoutOptions, PageFormat, Point,
-    TextLayout, WritingMode,
+    DocumentBuilder, FontLibrary, FontSize, FontStyle, GridCounts, LayoutOptions, PageFormat,
+    Point, TextLayout, WritingMode,
 };
 
 mod boundary_support;
@@ -38,7 +38,12 @@ fn page_format(
     columns: i32,
 ) -> Result<PageFormat, FixtureError> {
     let cell = FontSize::try_new(font_size)?;
-    Ok(PageFormat::try_new(cell, characters, lines, columns)?)
+    let counts = GridCounts {
+        characters_per_line: characters,
+        lines_per_column: lines,
+        columns,
+    };
+    Ok(PageFormat::try_new(cell, counts)?)
 }
 
 /// A note area whose cell holds one character of the given size.

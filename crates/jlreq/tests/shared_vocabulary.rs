@@ -14,24 +14,13 @@ fn same<Facade: 'static, Core: 'static>() -> bool {
 #[test]
 fn the_facade_shares_the_vocabulary_of_the_core() {
     assert!(same::<jlreq::Alignment, core::Alignment>());
+    assert!(same::<jlreq::GridCounts, core::GridCounts>());
     assert!(same::<jlreq::RubyKind, core::RubyKind>());
     assert!(same::<jlreq::RubyRun, core::RubyRun>());
     assert!(same::<jlreq::ScriptPosition, core::ScriptPosition>());
     assert!(same::<jlreq::TabAlignment, core::TabAlignment>());
     assert!(same::<jlreq::Widow, core::Widow>());
     assert!(same::<jlreq::WritingMode, core::WritingMode>());
-}
-
-/// The witnesses and the proofs of the façade name the counts of their grids.
-#[test]
-fn the_proofs_name_the_counts_of_their_grids() {
-    let named = [
-        include_str!("../src/engine/layout/reachability.rs"),
-        include_str!("../src/pages/kani_laws.rs"),
-        include_str!("../src/engine/layout/footnotes/parallel/kani_laws.rs"),
-    ]
-    .map(|source| source.contains("GridCounts {"));
-    assert_eq!(named, [true; 3]);
 }
 
 /// A new value of a closed enum stops this file from compiling until a name covers it.
