@@ -29,7 +29,8 @@ fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let size = FontSize::try_new(12.0).unwrap();
     let base = PageFormat::try_new(size, COUNTS).unwrap();
     assert_eq!(base.font_size(), size);
-    assert_eq!(base.line_minima(), (NonZeroU16::MIN, NonZeroU16::MIN));
+    assert_eq!(base.orphan(), NonZeroU16::MIN);
+    assert_eq!(base.widow(), NonZeroU16::MIN);
     let orphan = NonZeroU16::new(2).unwrap();
     let widow = NonZeroU16::new(3).unwrap();
     let line = base.with_line_gap(1.25).unwrap();
@@ -40,8 +41,14 @@ fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     assert_eq!(column.column_gap().to_bits(), 2.5_f32.to_bits());
     let gaps = line.with_column_gap(2.5).unwrap();
     assert_eq!(gaps, column.with_line_gap(1.25).unwrap());
-    let format = gaps.with_line_minima(orphan, widow);
-    assert_eq!(format.line_minima(), (orphan, widow));
+    let before = gaps.with_orphan(orphan);
+    assert_eq!(before.orphan(), orphan);
+    assert_eq!(before.widow(), NonZeroU16::MIN);
+    let after = gaps.with_widow(widow);
+    assert_eq!(after.orphan(), NonZeroU16::MIN);
+    assert_eq!(after.widow(), widow);
+    let format = before.with_widow(widow);
+    assert_eq!(format, after.with_orphan(orphan));
     assert_eq!(format.characters_per_line(), 15);
     assert_eq!(format.lines_per_column(), 8);
     assert_eq!(format.columns(), 2);

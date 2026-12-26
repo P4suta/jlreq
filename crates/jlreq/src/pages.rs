@@ -25,7 +25,8 @@ pub struct PageFormat {
     pub(crate) grid: jlreq_core::PageGrid,
     pub(crate) em: Positive26_6,
     pub(crate) measure: Positive26_6,
-    minima: (NonZeroU16, NonZeroU16),
+    orphan: NonZeroU16,
+    widow: NonZeroU16,
 }
 
 impl PageFormat {
@@ -43,7 +44,8 @@ impl PageFormat {
             grid,
             em,
             measure,
-            minima: (NonZeroU16::MIN, NonZeroU16::MIN),
+            orphan: NonZeroU16::MIN,
+            widow: NonZeroU16::MIN,
         }
         .checked()
     }
@@ -54,17 +56,42 @@ impl PageFormat {
         FontSize(self.em)
     }
 
+    /// Prefer at least this many paragraph lines before a column or page break.
+    #[must_use]
+    pub const fn with_orphan(mut self, lines: NonZeroU16) -> Self {
+        self.orphan = lines;
+        self
+    }
+
+    /// Prefer at least this many paragraph lines after a column or page break.
+    #[must_use]
+    pub const fn with_widow(mut self, lines: NonZeroU16) -> Self {
+        self.widow = lines;
+        self
+    }
+
+    /// Preferred minimum number of paragraph lines before a break.
+    #[must_use]
+    pub const fn orphan(self) -> NonZeroU16 {
+        self.orphan
+    }
+
+    /// Preferred minimum number of paragraph lines after a break.
+    #[must_use]
+    pub const fn widow(self) -> NonZeroU16 {
+        self.widow
+    }
+
     /// Prefer at least the given number of paragraph lines before and after each column or page break.
     #[must_use]
-    pub const fn with_line_minima(mut self, orphan: NonZeroU16, widow: NonZeroU16) -> Self {
-        self.minima = (orphan, widow);
-        self
+    pub const fn with_line_minima(self, orphan: NonZeroU16, widow: NonZeroU16) -> Self {
+        self.with_orphan(orphan).with_widow(widow)
     }
 
     /// The preferred numbers of lines before and after each break, in that order.
     #[must_use]
     pub const fn line_minima(self) -> (NonZeroU16, NonZeroU16) {
-        self.minima
+        (self.orphan, self.widow)
     }
 
     const fn checked(self) -> Result<Self, LayoutError> {
