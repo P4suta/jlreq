@@ -373,7 +373,7 @@ use jlreq::{FontLibrary, FontSize, LayoutOptions, LineExtent, RegionPlan};
 let options = LayoutOptions::new(LineExtent::try_new(240.0)?, FontSize::try_new(16.0)?);
 let layout = jlreq::layout("本文…", &fonts, options)?;
 
-let plan = RegionPlan::try_new(480.0)?   // 1区画の block 方向の大きさ
+let plan = RegionPlan::builder(480.0)?    // 1区画の block 方向の大きさ
     .line_gap(4.0)?                       // 1区画の行と行の間（先頭行の前には付かない）
     .orphan(2)                            // 段落の頭を区画末に2行未満で置かない
     .widow(2)                             // 段落の尾を区画頭に2行未満で置かない
@@ -395,6 +395,8 @@ for region in layout.flow(&plan)?.regions() {
 改ページ・改段は `flow_breaking_before` で呼び出し側が指定します。
 区画数を `count` で打ち切ると、入らなかった行は黙って落ちるのではなく `layout.regions-exhausted` として報告され、`Flow::placed` がどこまで置けたかを返します。
 1行より低い区画も行は必ず置かれ（ADR 0010）、`layout.region-overfull` が出ます。
+`LayoutOptions::for_pages` で組んだレイアウトは、行を各ページへ割り当て済みです。
+`flow` は、ページを持つレイアウトを `layout.invalid-option` で拒否します。
 
 > **この層が答えないこと。** JLReq §2 は基本版面の設計を、§4 は見出し・注・図版・表の
 > 配置を述べますが、本ライブラリはそのどちらにも答えません（`xtask/src/inventory.rs`）。
@@ -489,7 +491,7 @@ A different library may still be replayed deliberately, but its output is not cl
 ```rust no_run
 use jlreq::core::trace::Categories as CoreCategories;
 use jlreq::trace::{Categories, DocumentTrace, Fact};
-use jlreq::{FontLibrary, FontSize, LayoutContext, LayoutEngine, LayoutOptions, LineExtent};
+use jlreq::{FontLibrary, FontSize, LayoutEngine, LayoutOptions, LineExtent};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let font_path = std::env::args()
@@ -503,15 +505,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // すべて記録して、1判断1行で読む。
     let mut trace = DocumentTrace::new();
-    let context = LayoutContext::new(&fonts, options.clone());
-    let layout = engine.layout_traced(text, context, &mut trace)?;
+    let layout = engine
+        .traced(&mut trace)
+        .layout(text, &fonts, options.clone())?;
     let _ = layout.lines().len();
     print!("{trace}");
 
     // 1つの問いに絞ることもできます。
     // これは書体の選定だけを記録します。
     let mut faces = DocumentTrace::with_categories(Categories::FACES, CoreCategories::NONE);
-    engine.layout_traced(text, LayoutContext::new(&fonts, options), &mut faces)?;
+    engine.traced(&mut faces).layout(text, &fonts, options)?;
     for event in faces.events() {
         if let Fact::FaceChosen { family, position, .. } = event.fact() {
             println!("{:?} は {family:?}（候補 {position} 番目）", &text[event.site().bytes()]);
@@ -521,7 +524,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`layout` と `layout_traced` は同一の本体を通ります。
+`traced` が返す `TracedLayoutEngine` は、`LayoutEngine` と同一の本体を通ります。
 記録は実行時の選択であって 2本目のコード経路ではないので、トレースが説明するのは記録していない呼び出しが行ったことそのものです。
 エラーになった場合もトレースは残ります — 拒否された段落の理由こそ最も必要だからです。
 

@@ -16,8 +16,9 @@
 //! #     -> Result<(), jlreq::LayoutError> {
 //! let options = LayoutOptions::new(LineExtent::try_new(240.0)?, FontSize::try_new(16.0)?);
 //! let mut trace = DocumentTrace::new();
-//! let context = jlreq::LayoutContext::new(fonts, options);
-//! let layout = engine.layout_traced("一行目\n二行目", context, &mut trace)?;
+//! let layout = engine
+//!     .traced(&mut trace)
+//!     .layout("一行目\n二行目", fonts, options)?;
 //!
 //! // One decision per line, already formatted.
 //! print!("{trace}");
