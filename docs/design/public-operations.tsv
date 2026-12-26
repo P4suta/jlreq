@@ -75,10 +75,8 @@ jlreq::Illustration	relative with_weight	jlreq/document_pages#relative_illustrat
 jlreq::Illustration	try_new wrap_with	jlreq/document_pages#illustration_anchors_require_a_named_body_cluster_and_distinct_names
 jlreq::InlineConstruct	EmphasisDots Furiwake Ruby TateChuYoko Warichu	jlreq/lib#document::tests::documents_read_back_ruby_and_lane_constructs
 jlreq::InlineConstruct	Formula Jidori ReferenceMark Script range	jlreq/lib#document::tests::documents_read_back_marks_scripts_and_construct_ranges
-jlreq::LayoutContext	new	jlreq/document_trace#recording_changes_neither_the_layout_nor_the_engine
 jlreq::LayoutEngine	layout	jlreq/geometry#the_scheduled_geometry_capture_preserves_sound_layout_and_engine_reuse
-jlreq::LayoutEngine	layout_document layout_document_traced	jlreq/document_trace#recording_changes_neither_the_layout_nor_the_engine
-jlreq::LayoutEngine	layout_traced	jlreq/work_counters#the_work_one_paragraph_costs_is_what_it_was
+jlreq::LayoutEngine	layout_document traced	jlreq/document_trace#recording_changes_neither_the_layout_nor_the_engine
 jlreq::LayoutEngine	new	jlreq/lib#engine::layout::tests::an_engine_keeps_no_font_of_a_dropped_library
 jlreq::LayoutError	CoreComposition CoreInput InvalidStyle code message	jlreq/public_contracts#core_errors_keep_the_original_cause_and_stable_code
 jlreq::LayoutError	InvalidDocument InvalidReplay range	jlreq/public_contracts#document_and_replay_failures_distinguish_ranges_from_format_errors
@@ -138,7 +136,7 @@ jlreq::Rect	union	jlreq/lib#verify::tests::rectangles_are_compared_in_exact_unit
 jlreq::Rect	x	jlreq/high_level#a_sentence_final_mark_opens_one_em_without_the_author_saying_so
 jlreq::Region	block_extent offered	jlreq/flow#a_layout_is_cut_into_pages_that_hold_whole_lines
 jlreq::Region	block_extent_fixed lines offered_fixed	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
-jlreq::RegionPlan	count extent line_gap orphan try_new widow	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
+jlreq::RegionPlan	builder count extent line_gap orphan widow	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
 jlreq::RegionPlanBuilder	build count extents line_gap orphan widow	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
 jlreq::RegionPlanBuilder	limits	jlreq/public_contracts#region_limits_reach_the_flow_search
 jlreq::Resource	Constructs FontBytes Fonts InputBytes Paragraphs	jlreq/high_level#every_high_level_resource_limit_has_a_stable_error
@@ -193,6 +191,8 @@ jlreq::TextLine	trims	jlreq/line_trims#an_ordinary_line_reports_no_trim
 jlreq::TextRole	DecimalPoint DigitGroupSeparator Plain SentenceMedial SentenceTerminator	jlreq/lib#engine::shaping::tests::declared_roles_override_heuristics
 jlreq::TextRole	Formula Text	jlreq/lib#engine::shaping::tests::frames_and_numeric_roles_cover_the_closed_tables
 jlreq::TextRole	GroupedNumeral QuantitySymbol UnitSymbol WarichuBracket	jlreq/high_level#span_roles_and_document_validation_are_typed
+jlreq::TracedLayoutEngine	layout	jlreq/work_counters#the_work_one_paragraph_costs_is_what_it_was
+jlreq::TracedLayoutEngine	layout_document	jlreq/document_trace#recording_changes_neither_the_layout_nor_the_engine
 jlreq::Trim	amount amount_f32 jlreq range side	jlreq/line_trims#a_comma_reports_the_half_em_that_was_already_inside_its_advance
 jlreq::Widow	Allow	jlreq/lib#replay::tests::an_unstated_paragraph_tab_list_stays_unstated
 jlreq::Widow	MinimumClusters	jlreq/high_level#paragraph_style_accessors_preserve_authored_values
