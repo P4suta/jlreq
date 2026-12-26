@@ -28,6 +28,9 @@ fn the_facade_shares_the_vocabulary_of_the_core() {
 
 #[test]
 fn the_facade_keeps_the_transform_and_severity_without_conversion() {
+    let public = include_str!("../src/result.rs");
+    assert!(public.contains("fn transform(&self) -> CoordinateTransform"));
+    assert!(public.contains("fn severity(&self) -> Severity"));
     let result = include_str!("../src/engine/result.rs");
     let layout = include_str!("../src/engine/layout.rs");
     assert!(result.contains("transform: placement.transform(),"));

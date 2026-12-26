@@ -7,13 +7,15 @@ use std::sync::Arc;
 
 use icu_segmenter::options::{SentenceBreakInvariantOptions, WordBreakInvariantOptions};
 use icu_segmenter::{GraphemeClusterSegmenter, SentenceSegmenter, WordSegmenter};
-pub use jlreq_core::{CoordinateTransform as GlyphTransform, Severity as DiagnosticSeverity};
 
 use crate::units::{
     Fixed26_6, finite, fixed_difference, fixed_sum, partition_fixed_interval, raw_block_extent,
     raw_difference, raw_inline_extent, raw_sum, squared_distance, to_f32,
 };
-use crate::{FontId, FontResource, LayoutError, LayoutOptions, OptionKind, TrimSide, WritingMode};
+use crate::{
+    CoordinateTransform, FontId, FontResource, LayoutError, LayoutOptions, OptionKind, Severity,
+    TrimSide, WritingMode,
+};
 
 /// Physical point represented internally in deterministic 26.6 fixed point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -379,7 +381,7 @@ pub struct GlyphPlacement {
     pub(crate) font_size: jlreq_core::BlockExtent,
     pub(crate) inline_size: jlreq_core::InlineExtent,
     pub(crate) variations: Arc<[crate::FontVariation]>,
-    pub(crate) transform: GlyphTransform,
+    pub(crate) transform: CoordinateTransform,
     pub(crate) bidi_level: u8,
     pub(crate) writing_mode: WritingMode,
     pub(crate) construct: Option<usize>,
@@ -511,7 +513,7 @@ impl GlyphPlacement {
 
     /// Local renderer transform.
     #[must_use]
-    pub const fn transform(&self) -> GlyphTransform {
+    pub const fn transform(&self) -> CoordinateTransform {
         self.transform
     }
 
@@ -537,7 +539,7 @@ impl GlyphPlacement {
     pub fn cell_bounds(&self) -> Rect {
         let font_size = raw_block_extent(self.font_size);
         match (self.writing_mode, self.transform) {
-            (WritingMode::VerticalRl, GlyphTransform::TateChuYoko) => {
+            (WritingMode::VerticalRl, CoordinateTransform::TateChuYoko) => {
                 let width = self.advance_x.abs().max(1);
                 Rect::from_fixed(
                     raw_difference(self.x, width),
@@ -574,7 +576,7 @@ impl GlyphPlacement {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
     pub(crate) code: &'static str,
-    pub(crate) severity: DiagnosticSeverity,
+    pub(crate) severity: Severity,
     pub(crate) range: Option<Range<usize>>,
     pub(crate) message: &'static str,
     pub(crate) jlreq: Option<&'static str>,
@@ -589,7 +591,7 @@ impl Diagnostic {
 
     /// Diagnostic severity.
     #[must_use]
-    pub const fn severity(&self) -> DiagnosticSeverity {
+    pub const fn severity(&self) -> Severity {
         self.severity
     }
 
@@ -1845,9 +1847,9 @@ const fn ranges_overlap(left: &Range<usize>, right: &Range<usize>) -> bool {
 impl std::fmt::Display for Diagnostic {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let severity = match self.severity {
-            DiagnosticSeverity::Info => "info",
-            DiagnosticSeverity::Warning => "warning",
-            DiagnosticSeverity::Error => "error",
+            Severity::Info => "info",
+            Severity::Warning => "warning",
+            Severity::Error => "error",
         };
         write!(formatter, "{severity}: {message}", message = self.message)?;
         if let Some(range) = self.range.as_ref() {
@@ -1909,11 +1911,11 @@ impl std::fmt::Display for GlyphPlacement {
                 to_f32(raw_inline_extent(self.inline_size))
             )?;
         }
-        if self.transform != GlyphTransform::Identity {
+        if self.transform != CoordinateTransform::Identity {
             let transform = match self.transform {
-                GlyphTransform::Identity => "identity",
-                GlyphTransform::RotateClockwise => "rotate-clockwise",
-                GlyphTransform::TateChuYoko => "tate-chu-yoko",
+                CoordinateTransform::Identity => "identity",
+                CoordinateTransform::RotateClockwise => "rotate-clockwise",
+                CoordinateTransform::TateChuYoko => "tate-chu-yoko",
             };
             write!(formatter, " {transform}")?;
         }

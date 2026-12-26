@@ -81,8 +81,8 @@ pub use pages::{
     Spread,
 };
 pub use result::{
-    Affinity, AnnotationSource, Diagnostic, DiagnosticSeverity, Displacement, GlyphPlacement,
-    GlyphTransform, HitTest, Point, Rect, TextLayout, TextLine, Trim,
+    Affinity, AnnotationSource, Diagnostic, Displacement, GlyphPlacement, HitTest, Point, Rect,
+    TextLayout, TextLine, Trim,
 };
 
 /// Shape and lay out plain UTF-8 text with a fresh engine.

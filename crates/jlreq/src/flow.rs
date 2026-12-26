@@ -16,7 +16,7 @@ use core::ops::Range;
 
 use crate::result::Diagnostic;
 use crate::units::{block_extent, non_negative, positive, raw_block_extent, to_f32};
-use crate::{DiagnosticSeverity, LayoutError, OptionKind, ResourceLimits, TextLayout};
+use crate::{LayoutError, OptionKind, ResourceLimits, Severity, TextLayout};
 
 /// How a finished layout is cut into regions along the block axis.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -288,7 +288,7 @@ impl TextLayout {
                 .iter()
                 .map(|diagnostic| Diagnostic {
                     code: diagnostic.code(),
-                    severity: DiagnosticSeverity::Warning,
+                    severity: Severity::Warning,
                     range: diagnostic.range(),
                     message: flow_message(diagnostic.code()),
                     jlreq: diagnostic
