@@ -194,6 +194,8 @@ items = [
   "Region",
   "RegionPlan",
   "RegionPlanBuilder",
+  "Registered",
+  "RelativeIllustration",
   "PlacementOrigin",
   "PlacedElement",
   "Ruby",
