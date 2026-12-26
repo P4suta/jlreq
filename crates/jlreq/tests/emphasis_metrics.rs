@@ -82,7 +82,7 @@ fn emphasis_uses_each_span_size_and_axis_scale() {
                 base.inline_size_26_6().half_rounded_up(),
                 "{mode:?}: the mark must use its base's reserved inline size"
             );
-            assert_eq!(mark.transform(), jlreq::GlyphTransform::Identity);
+            assert_eq!(mark.transform(), jlreq::CoordinateTransform::Identity);
         }
         let report = jlreq::verify::inspect(&layout);
         assert!(report.is_sound(), "{mode:?}: {report}");

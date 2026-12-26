@@ -137,7 +137,7 @@ fn a_tate_chu_yoko_run_is_centered_in_its_line_at_every_member_count()
         let cells: Vec<(i32, i32)> = line
             .glyphs()
             .iter()
-            .filter(|glyph| glyph.transform() == jlreq::GlyphTransform::TateChuYoko)
+            .filter(|glyph| glyph.transform() == jlreq::CoordinateTransform::TateChuYoko)
             .map(|glyph| {
                 let cell = glyph.cell_bounds();
                 (cell.x_26_6(), cell.x_26_6() + cell.width_26_6())

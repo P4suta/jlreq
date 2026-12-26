@@ -292,7 +292,7 @@ fn a_tate_chu_yoko_run_occupies_one_inline_position() -> Result<(), Box<dyn std:
 
     let cells: Vec<(i32, i32, i32, i32)> = layout
         .glyphs()
-        .filter(|glyph| glyph.transform() == jlreq::GlyphTransform::TateChuYoko)
+        .filter(|glyph| glyph.transform() == jlreq::CoordinateTransform::TateChuYoko)
         .map(|glyph| glyph.cell_bounds().exact())
         .collect();
     ensure_eq!(cells.len(), 2, "the run holds both digits");

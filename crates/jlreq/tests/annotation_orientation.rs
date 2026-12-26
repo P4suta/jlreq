@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use jlreq::{DocumentBuilder, FontLibrary, GlyphTransform, WritingMode};
+use jlreq::{CoordinateTransform, DocumentBuilder, FontLibrary, WritingMode};
 
 mod options_support;
 use options_support::layout_options;
@@ -23,8 +23,11 @@ fn reference_mark_orientation_reaches_the_native_facade() {
         .register_font(Arc::<[u8]>::from(font_test_data::NOTO_SANS_JP_CFF))
         .expect("the reviewed font fixture is valid");
     for (mode, expected) in [
-        (WritingMode::HorizontalTb, GlyphTransform::Identity),
-        (WritingMode::VerticalRl, GlyphTransform::RotateClockwise),
+        (WritingMode::HorizontalTb, CoordinateTransform::Identity),
+        (
+            WritingMode::VerticalRl,
+            CoordinateTransform::RotateClockwise,
+        ),
     ] {
         let mut builder = DocumentBuilder::new(BASE);
         builder
