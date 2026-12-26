@@ -82,18 +82,6 @@ impl PageFormat {
         self.widow
     }
 
-    /// Prefer at least the given number of paragraph lines before and after each column or page break.
-    #[must_use]
-    pub const fn with_line_minima(self, orphan: NonZeroU16, widow: NonZeroU16) -> Self {
-        self.with_orphan(orphan).with_widow(widow)
-    }
-
-    /// The preferred numbers of lines before and after each break, in that order.
-    #[must_use]
-    pub const fn line_minima(self) -> (NonZeroU16, NonZeroU16) {
-        (self.orphan, self.widow)
-    }
-
     const fn checked(self) -> Result<Self, LayoutError> {
         let size = self.grid.size();
         if raw_inline_extent(size.inline()) > crate::units::MAX_UNITS_26_6
@@ -133,18 +121,6 @@ impl PageFormat {
     #[must_use]
     pub fn line_gap(self) -> f32 {
         to_f32(raw_block_extent(self.grid.line_gap()))
-    }
-
-    /// Set the space between adjacent lines and between adjacent columns.
-    ///
-    /// # Errors
-    ///
-    /// Gaps must be finite and nonnegative, and the resulting dimensions must fit the coordinate range.
-    pub fn with_gaps(self, line_gap: f32, column_gap: f32) -> Result<Self, LayoutError> {
-        self.gaps(
-            block_extent(non_negative(line_gap, OptionKind::LineGap)?),
-            inline_extent(non_negative(column_gap, OptionKind::ColumnGap)?),
-        )
     }
 
     pub(crate) fn gaps(

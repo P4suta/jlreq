@@ -90,16 +90,6 @@ impl ParallelNoteArea {
             .map(|gap| to_f32(raw_inline_extent(gap)))
     }
 
-    /// Set the line gap and the optional gap between notes.
-    ///
-    /// # Errors
-    ///
-    /// Both gaps must be finite, nonnegative and representable.
-    pub fn with_gaps(self, line: f32, between: Option<f32>) -> Result<Self, LayoutError> {
-        self.with_line_gap(line)?
-            .with_note_gap(between.unwrap_or(line))
-    }
-
     /// Set the distance between parallel notes and the main text.
     ///
     /// # Errors

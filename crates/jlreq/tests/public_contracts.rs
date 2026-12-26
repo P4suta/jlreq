@@ -68,6 +68,8 @@ fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     assert_eq!(after.widow(), widow);
     let format = before.with_widow(widow);
     assert_eq!(format, after.with_orphan(orphan));
+    assert_eq!(format.with_orphan(NonZeroU16::MAX).widow(), widow);
+    assert_eq!(format.with_widow(NonZeroU16::MAX).orphan(), orphan);
     assert_eq!(format.characters_per_line(), 15);
     assert_eq!(format.lines_per_column(), 8);
     assert_eq!(format.columns(), 2);
