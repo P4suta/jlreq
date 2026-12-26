@@ -153,6 +153,9 @@ Use `LayoutEngine` for batches.
 The engine reuses parsed fonts, shaping data, Unicode services, and core-composer scratch space.
 It remains reusable after an error.
 Its results are bit-identical to the one-shot `jlreq::layout` call.
+To record decisions, call `engine.traced(&mut trace)` with a `DocumentTrace`.
+The returned `TracedLayoutEngine` takes the same arguments for `layout` and `layout_document`.
+The [tracing guide](design/tracing.md) shows how to read the events.
 
 ## Composition policy
 
@@ -225,6 +228,8 @@ Discovery in a changed OS collection may select another face.
 ## Typed documents and all nine inline constructs
 
 `DocumentBuilder` accepts UTF-8 byte ranges.
+Each call to `build` copies the current content into a document.
+You can end a chain of setters with `build` and reuse the builder for later edits.
 It controls the family, style, and language of spans.
 Paragraph controls include measure, alignment, and first-line indent.
 Widow policy and tab stops can also vary by range.
@@ -324,6 +329,10 @@ Call `DocumentBuilder::page_labels` before `build` to print titles and page numb
 For example, `PageLabels::new(FontSize::try_new(8.0)?).with_running_heads("節", Some("章"))?.omit_running_heads_on(&[1])?` puts a different title on each side and omits the title from the first page.
 
 Both modes return a `TextLayout`.
+For continuous text, start with `RegionPlan::builder(extent)?.build()?`.
+The extent gives the frame height in horizontal text or the frame width in vertical text.
+Pass the plan to `TextLayout::flow` to divide the lines into regions.
+Both `flow` and `flow_breaking_before` reject a layout with a page format because each line already belongs to a page.
 In page mode, iterate over `pages()` or `spreads()` to draw the result.
 The [page layout examples](../crates/jlreq/tests/document_pages.rs) cover headings, footnotes, figures, tables, and editing.
 
