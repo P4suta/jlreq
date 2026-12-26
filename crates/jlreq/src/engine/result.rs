@@ -19,7 +19,7 @@ use crate::units::{
     raw_inline_offset, raw_sum,
 };
 use crate::{
-    AnnotationSource, DiagnosticSeverity, GlyphPlacement, GlyphTransform, LayoutError,
+    AnnotationSource, CoordinateTransform, DiagnosticSeverity, GlyphPlacement, LayoutError,
     LayoutOptions, Point, Rect, TextLine, Trim, WritingMode,
 };
 
@@ -171,7 +171,7 @@ impl LineRenderer<'_> {
                 block: placement.block(),
                 advance: placement.advance().max(InlineExtent::zero()),
                 level,
-                transform: core_transform(placement.transform()),
+                transform: placement.transform(),
                 construct,
                 geometry_owner,
                 atomic_owner,
@@ -529,7 +529,7 @@ struct Cell {
     block: BlockOffset,
     advance: InlineExtent,
     level: Level,
-    transform: GlyphTransform,
+    transform: CoordinateTransform,
     construct: Option<usize>,
     geometry_owner: Option<GeometryOwner>,
     atomic_owner: Option<AtomicUnitOwner>,
@@ -693,7 +693,7 @@ struct PlacementContext {
     bidi_level: u8,
     inline: InlineOffset,
     block: BlockOffset,
-    transform: GlyphTransform,
+    transform: CoordinateTransform,
     writing_mode: WritingMode,
     construct: Option<usize>,
 }
@@ -716,7 +716,7 @@ fn place_raw_glyph(
 
     let inline = raw_inline_offset(inline);
     let block = raw_block_offset(block);
-    let upright = transform == GlyphTransform::TateChuYoko;
+    let upright = transform == CoordinateTransform::TateChuYoko;
     let (x, y) = match writing_mode {
         WritingMode::VerticalRl => (block, inline),
         WritingMode::HorizontalTb => (
@@ -871,7 +871,7 @@ fn annotation_cells(
             block: attachment.block(),
             advance: attachment.advance(),
             level: levels.cluster_level(&first_cluster.range)?,
-            transform: core_transform(attachment.transform()),
+            transform: attachment.transform(),
             construct: None,
             geometry_owner: None,
             atomic_owner: None,
@@ -1012,21 +1012,13 @@ fn adjusted_block(
     }
 }
 
-const fn core_transform(value: jlreq_core::CoordinateTransform) -> GlyphTransform {
-    match value {
-        jlreq_core::CoordinateTransform::Identity => GlyphTransform::Identity,
-        jlreq_core::CoordinateTransform::RotateClockwise => GlyphTransform::RotateClockwise,
-        jlreq_core::CoordinateTransform::TateChuYoko => GlyphTransform::TateChuYoko,
-    }
-}
-
 fn direction_from_geometry(
     raw: &RawGlyph,
     mode: WritingMode,
-    transform: GlyphTransform,
+    transform: CoordinateTransform,
 ) -> Direction {
     if mode == WritingMode::VerticalRl
-        && transform != GlyphTransform::TateChuYoko
+        && transform != CoordinateTransform::TateChuYoko
         && raw.y_advance != 0
     {
         Direction::TopToBottom

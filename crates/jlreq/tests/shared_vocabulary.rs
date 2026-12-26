@@ -26,9 +26,10 @@ fn the_facade_shares_the_vocabulary_of_the_core() {
 }
 
 #[test]
-fn a_layout_result_leaves_no_enum_open() {
-    let source = include_str!("../../jlreq-core/src/layout.rs");
-    assert_eq!(source.matches("#[non_exhaustive]\npub enum").count(), 0);
+fn the_facade_keeps_the_transform_without_conversion() {
+    let result = include_str!("../src/engine/result.rs");
+    assert!(result.contains("transform: placement.transform(),"));
+    assert!(result.contains("transform: attachment.transform(),"));
 }
 
 /// A new value of a closed enum stops this file from compiling until a name covers it.
