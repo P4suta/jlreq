@@ -38,15 +38,6 @@ impl RegionPlan {
         })
     }
 
-    /// Begin a plan whose regions each offer `extent` of block axis.
-    ///
-    /// # Errors
-    ///
-    /// `layout.invalid-option` when the extent is not a finite positive value 26.6 fixed point can hold.
-    pub fn try_new(extent: f32) -> Result<RegionPlanBuilder, LayoutError> {
-        Self::builder(extent)
-    }
-
     /// The block extent every region offers once the stated leading ones are past.
     #[must_use]
     pub fn extent(&self) -> f32 {

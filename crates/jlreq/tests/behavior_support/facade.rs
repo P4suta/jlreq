@@ -389,7 +389,7 @@ fn hits(record: &mut Record, value: &TextLayout) -> Result<(), BehaviorError> {
 
 /// How a layout flows into fixed regions two lines of the ordinary size tall, holding orphans and widows to two.
 fn flow(record: &mut Record, value: &TextLayout) -> Result<(), BehaviorError> {
-    let plan = RegionPlan::try_new(40.0)?
+    let plan = RegionPlan::builder(40.0)?
         .orphan(2)
         .widow(2)
         .line_gap(4.0)?

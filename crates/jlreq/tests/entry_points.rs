@@ -24,7 +24,7 @@ fn refused_options() -> Result<Vec<Option<OptionKind>>, LayoutError> {
         columns: 1,
     };
     let options = LayoutOptions::for_pages(PageFormat::try_new(FontSize::try_new(16.0)?, counts)?);
-    let plan = RegionPlan::try_new(64.0)?.build()?;
+    let plan = RegionPlan::builder(64.0)?.build()?;
     let mut refused = Vec::new();
     for text in ["", "日本語の組版"] {
         let layout = jlreq::layout(text, &fonts()?, options.clone())?;
@@ -42,6 +42,13 @@ fn refused_options() -> Result<Vec<Option<OptionKind>>, LayoutError> {
         }
     }
     Ok(refused)
+}
+
+#[test]
+fn one_name_starts_a_region_plan() {
+    let source = include_str!("../src/flow.rs");
+    let starts = source.matches("(extent: f32) -> Result<RegionPlanBuilder, LayoutError>");
+    assert_eq!(starts.count(), 1);
 }
 
 #[test]
