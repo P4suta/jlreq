@@ -6817,8 +6817,12 @@ mod tests {
                     "attachment.symbol().map(|symbol| format!(\"{symbol}{symbol}\"))",
                 ),
                 (
-                    "jlreq_core::TrimSide::Before => Some(\"before\")",
-                    "jlreq_core::TrimSide::Before => Some(\"after\")",
+                    "jlreq_core::TrimSide::Before => \"before\"",
+                    "jlreq_core::TrimSide::Before => \"after\"",
+                ),
+                (
+                    "jlreq_core::Severity::Error => \"error\"",
+                    "jlreq_core::Severity::Error => \"warning\"",
                 ),
                 (
                     "diagnostic.range().map(|range| [range.start, range.end])",

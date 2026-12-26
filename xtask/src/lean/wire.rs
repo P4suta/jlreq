@@ -9416,7 +9416,6 @@ const PARAGRAPH_OUTPUT: &str = r#"pub(crate) fn layout_json(layout: &jlreq_core:
                 "origin": match placement.origin() {
                     jlreq_core::PlacementOrigin::Cluster(ordinal) => json!({"cluster": ordinal}),
                     jlreq_core::PlacementOrigin::Construct(ordinal) => json!({"construct": ordinal}),
-                    _ => json!({"unknown": true}),
                 },
                 "range": [placement.range().start, placement.range().end],
                 "inline": placement.inline().units(),
@@ -9442,10 +9441,9 @@ const PARAGRAPH_OUTPUT: &str = r#"pub(crate) fn layout_json(layout: &jlreq_core:
                 "cluster": trim.cluster(),
                 "amount": trim.amount().units(),
                 "side": match trim.side() {
-                    jlreq_core::TrimSide::Before => Some("before"),
-                    jlreq_core::TrimSide::After => Some("after"),
-                    _ => None,
-                }.unwrap_or("after"),
+                    jlreq_core::TrimSide::Before => "before",
+                    jlreq_core::TrimSide::After => "after",
+                },
                 "rule": trim.jlreq().to_string(),
             })).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
@@ -9455,7 +9453,6 @@ const PARAGRAPH_OUTPUT: &str = r#"pub(crate) fn layout_json(layout: &jlreq_core:
                 jlreq_core::Severity::Info => "info",
                 jlreq_core::Severity::Warning => "warning",
                 jlreq_core::Severity::Error => "error",
-                _ => "unknown",
             },
             "range": diagnostic.range().map(|range| [range.start, range.end]),
             "jlreq": diagnostic.jlreq().map(|address| address.to_string()),
@@ -9488,7 +9485,6 @@ const fn transform_name(transform: CoordinateTransform) -> &'static str {
         CoordinateTransform::Identity => "identity",
         CoordinateTransform::RotateClockwise => "rotate-clockwise",
         CoordinateTransform::TateChuYoko => "tate-chu-yoko",
-        _ => "unknown",
     }
 }"#;
 
