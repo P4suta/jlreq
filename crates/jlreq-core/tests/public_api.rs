@@ -4677,10 +4677,11 @@ fn page_sequence_skips_a_booked_column_for_a_forced_heading() {
             )
             .expect("skip occupied pages");
         assert!(pages[0].positions().iter().all(|p| p.page() == 1));
-        assert_eq!(
-            pages[0].relative_illustrations()[0].item.rule,
-            IllustrationPosition::NextColumn
-        );
+        let reserved = pages[0].relative_illustrations()[0];
+        assert_eq!(reserved.index, 0);
+        assert_eq!(reserved.item.rule, IllustrationPosition::NextColumn);
+        assert_eq!(reserved.item.position.page(), 2);
+        assert_eq!(reserved.item.position.column(), 0);
         assert_eq!(pages[1].positions()[0].page(), leaf);
         assert_eq!(pages[2].positions()[0].page(), leaf);
     }
