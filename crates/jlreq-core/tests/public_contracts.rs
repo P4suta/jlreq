@@ -183,16 +183,16 @@ fn page_plan_keeps_the_two_sides_of_a_column_break_independent() {
     let grid = PageGrid::of_cells(8, 10, 8, 1).unwrap();
     let orphan = PagePlan::new(grid).with_orphan(3);
     assert_eq!(orphan.orphan(), 3);
-    assert_eq!(orphan, PagePlan::new(grid).with_minima(3, 1));
+    assert_eq!(orphan.widow(), 1);
     let widow = PagePlan::new(grid).with_widow(2);
     assert_eq!(widow.orphan(), 1);
-    assert_eq!(widow, PagePlan::new(grid).with_minima(1, 2));
+    assert_eq!(widow.widow(), 2);
     let both = widow.with_orphan(3);
     assert_eq!(both.orphan(), 3);
-    assert_eq!(both, PagePlan::new(grid).with_minima(3, 2));
+    assert_eq!(both.widow(), 2);
     let zero = both.with_orphan(0).with_widow(0);
     assert_eq!(zero.orphan(), 0);
-    assert_eq!(zero, PagePlan::new(grid).with_minima(0, 0));
+    assert_eq!(zero.widow(), 0);
 }
 
 #[test]

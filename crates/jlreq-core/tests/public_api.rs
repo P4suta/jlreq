@@ -3884,8 +3884,9 @@ fn page_search_composes_for_the_available_strip_and_can_leave_a_column_early() {
 #[test]
 fn page_search_pays_for_widows_only_after_comparing_the_line_cost() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan};
-    let plan =
-        PagePlan::new(PageGrid::of_cells(1_000, 2, 3, 2).expect("two columns")).with_minima(2, 2);
+    let plan = PagePlan::new(PageGrid::of_cells(1_000, 2, 3, 2).expect("two columns"))
+        .with_orphan(2)
+        .with_widow(2);
     let text = shaped("あいうえおかきく", Frame::FullEm, 1_000).expect("eight");
     let paragraph = Paragraph::builder(text, InlineExtent::from_units(2_000))
         .breaks((3..24).step_by(3).map(Break::allowed))
@@ -4431,7 +4432,8 @@ fn page_sequence_prices_the_body_break_forced_by_a_continuing_footnote() {
         (2, 2, [2, 2]),
     ] {
         let plan = PagePlan::new(grid)
-            .with_minima(head, tail)
+            .with_orphan(head)
+            .with_widow(tail)
             .with_footnote(3, 0, &[(em(500), BlockExtent::from_units(500))])
             .expect("note");
         let docs = Composer::new()
