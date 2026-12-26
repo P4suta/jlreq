@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Public paths	Operations, fields and variants	Cargo target and test
 jlreq::Affinity	Downstream Upstream	jlreq/lib#result::tests::caret_edges_follow_affinity_and_bidi_level
-jlreq::Alignment jlreq::RubyKind jlreq::ScriptPosition jlreq::WritingMode jlreq_core::Alignment jlreq_core::RubyKind jlreq_core::ScriptPosition jlreq_core::WritingMode	ALL	jlreq/shared_vocabulary#a_closed_enum_lists_every_value
+jlreq::Alignment jlreq::CoordinateTransform jlreq::RubyKind jlreq::ScriptPosition jlreq::Severity jlreq::TrimSide jlreq::WritingMode jlreq_core::Alignment jlreq_core::CoordinateTransform jlreq_core::RubyKind jlreq_core::ScriptPosition jlreq_core::Severity jlreq_core::TrimSide jlreq_core::WritingMode	ALL	jlreq/shared_vocabulary#a_closed_enum_lists_every_value
 jlreq::Alignment	Center	jlreq/high_level#layout_options_validate_quantize_and_reach_layout
 jlreq::Alignment	End Start	jlreq/lib#engine::lowering::tests::tab_stops_and_annotation_options_honor_exact_boundaries
 jlreq::Alignment	Justify	jlreq/replay#a_bundle_carries_every_field_of_the_layout_it_replays
@@ -11,10 +11,11 @@ jlreq::AnnotationSource	construct range	jlreq/lib#result::tests::glyph_identity_
 jlreq::BaseDirection	Auto	jlreq/bidi_lines#separators_and_isolate_tails_use_native_line_levels
 jlreq::BaseDirection	LeftToRight	jlreq/high_level#layout_options_validate_quantize_and_reach_layout
 jlreq::BaseDirection	RightToLeft	jlreq/bidi_atomic_constructs#nested_attribution_preserves_each_indivisible_outer_base
+jlreq::CoordinateTransform	Identity TateChuYoko	jlreq/lib#engine::result::tests::block_and_direction_helpers_distinguish_every_geometry_branch
+jlreq::CoordinateTransform	RotateClockwise	jlreq/lib#result::tests::glyph_transforms_preserve_both_writing_mode_cells
 jlreq::Diagnostic	code	jlreq/flow#what_a_plan_cannot_do_is_reported_rather_than_dropped
 jlreq::Diagnostic	jlreq message range severity	jlreq/lib#result::tests::diagnostic_accessors_preserve_code_range_and_explanation
-jlreq::DiagnosticSeverity	Error	jlreq/lib#result::tests::diagnostic_accessors_preserve_code_range_and_explanation
-jlreq::DiagnosticSeverity	Info Warning	jlreq/lib#engine::preparation::tests::limits_core_resources_and_severities_map_without_collapsing
+jlreq::Displacement	x x_26_6 y y_26_6	jlreq/exact_values#an_exact_value_is_its_f32_form_times_64
 jlreq::Document	blocks illustrations	jlreq/public_contracts#document_blocks_return_only_their_own_headings_and_note_anchors
 jlreq::Document	construct	jlreq/lib#document::tests::documents_read_back_marks_scripts_and_construct_ranges
 jlreq::Document	construct_count constructs	jlreq/lib#document::tests::documents_read_back_ruby_and_lane_constructs
@@ -60,16 +61,14 @@ jlreq::FontStyle	weight width	jlreq/lib#font::tests::fontique_attributes_receive
 jlreq::FontSynthesis	embolden is_empty skew skew_26_6	jlreq/lib#font::tests::synthesis_accessors_preserve_fixed_renderer_state
 jlreq::FontVariation	tag	jlreq/lib#engine::preparation::tests::variation_layers_merge_by_tag_in_global_system_span_order
 jlreq::FontVariation	try_new value value_26_6	jlreq/lib#options::tests::font_variations_are_fixed_point_equal_and_hashable
-jlreq::GlyphPlacement	advance_x advance_y font_size font_size_fixed geometry_26_6 offset_x offset_y variations x y	jlreq/lib#result::tests::glyph_drawing_accessors_preserve_fixed_coordinates
+jlreq::GlyphPlacement	advance font_size font_size_26_6 offset variations	jlreq/lib#result::tests::glyph_drawing_accessors_preserve_fixed_coordinates
 jlreq::GlyphPlacement	annotation draw_origin font_id glyph_id origin source_range	jlreq/lib#result::tests::glyph_identity_and_annotation_accessors_preserve_source_geometry
 jlreq::GlyphPlacement	bidi_level cell_bounds transform	jlreq/lib#result::tests::glyph_transforms_preserve_both_writing_mode_cells
 jlreq::GlyphPlacement	construct	jlreq/high_level#renderer_geometry_accessors_are_complete
-jlreq::GlyphPlacement	inline_size inline_size_fixed	jlreq/construct_geometry#a_three_part_ruby_is_condensed_across_the_inline_axis
+jlreq::GlyphPlacement	inline_size inline_size_26_6	jlreq/construct_geometry#a_three_part_ruby_is_condensed_across_the_inline_axis
 jlreq::GlyphPlacement	writing_mode	jlreq/lib#verify::tests::an_origin_is_its_own_cell_corner_in_every_orientation
 jlreq::GlyphScale	NONE block inline is_none	jlreq/high_level#a_glyph_scale_reports_its_own_axes_and_refuses_what_is_not_a_fraction
 jlreq::GlyphScale	try_new	jlreq/lib#options::ruby_scale_tests::a_stated_fraction_is_held_as_its_nearest_720th
-jlreq::GlyphTransform	Identity TateChuYoko	jlreq/lib#engine::result::tests::block_and_direction_helpers_distinguish_every_geometry_branch
-jlreq::GlyphTransform	RotateClockwise	jlreq/lib#result::tests::glyph_transforms_preserve_both_writing_mode_cells
 jlreq::HitTest	affinity byte_offset is_inside	jlreq/lib#result::tests::hit_caret_and_selection_values_are_exact
 jlreq::Illustration	relative with_weight	jlreq/document_pages#relative_illustrations_keep_pages_without_text
 jlreq::Illustration	try_new wrap_with	jlreq/document_pages#illustration_anchors_require_a_named_body_cluster_and_distinct_names
@@ -130,17 +129,17 @@ jlreq::PlacedIllustration	anchor column	jlreq/document_pages#illustrated_body_ke
 jlreq::PlacedIllustration	bounds id placement reference	jlreq/document_pages#relative_illustrations_keep_their_own_anchor_among_wrapped_images
 jlreq::PlacedIllustration	page	jlreq/document_pages#relative_illustrations_keep_pages_without_text
 jlreq::Point	try_new x x_26_6 y y_26_6	jlreq/high_level#point_coordinates_validate_and_quantize
-jlreq::Rect	as_26_6	jlreq/geometry#an_offset_no_glyph_is_drawn_for_still_has_a_caret
+jlreq::Rect	height_26_6 width_26_6 x_26_6 y_26_6	jlreq/exact_values#an_exact_value_is_its_f32_form_times_64
 jlreq::Rect	contains height width y	jlreq/lib#result::tests::rectangle_accessors_preserve_all_signed_fixed_components
 jlreq::Rect	union	jlreq/lib#verify::tests::rectangles_are_compared_in_exact_units
 jlreq::Rect	x	jlreq/high_level#a_sentence_final_mark_opens_one_em_without_the_author_saying_so
 jlreq::Region	block_extent offered	jlreq/flow#a_layout_is_cut_into_pages_that_hold_whole_lines
-jlreq::Region	block_extent_fixed lines offered_fixed	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
+jlreq::Region	block_extent_26_6 lines offered_26_6	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
 jlreq::RegionPlan	builder count extent line_gap orphan widow	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
 jlreq::RegionPlanBuilder	build count extents line_gap orphan widow	jlreq/flow#a_leading_region_may_differ_and_a_plan_reads_back
 jlreq::RegionPlanBuilder	limits	jlreq/public_contracts#region_limits_reach_the_flow_search
 jlreq::Resource	Constructs FontBytes Fonts InputBytes Paragraphs	jlreq/high_level#every_high_level_resource_limit_has_a_stable_error
-jlreq::Resource	CoreOperations Glyphs Runs	jlreq/lib#engine::preparation::tests::limits_core_resources_and_severities_map_without_collapsing
+jlreq::Resource	CoreOperations Glyphs Runs	jlreq/lib#engine::preparation::tests::limits_and_core_resources_map_without_collapsing
 jlreq::ResourceLimits	DEFAULT	jlreq/public_contracts#ruby_scale_and_budgets_start_at_the_published_defaults
 jlreq::ResourceLimits	max_constructs max_core_operations max_font_bytes max_fonts max_glyphs max_input_bytes max_paragraphs max_runs with_max_constructs with_max_core_operations with_max_font_bytes with_max_fonts with_max_glyphs with_max_input_bytes with_max_paragraphs with_max_runs	jlreq/high_level#resource_limit_accessors_preserve_every_budget
 jlreq::RubyKind	Group Mono	jlreq/lib#document::tests::ruby_run_validation_reports_each_malformed_component
@@ -183,9 +182,9 @@ jlreq::TextLayout	illustrations spreads	jlreq/document_pages#relative_illustrati
 jlreq::TextLayout	pages	jlreq/document_pages#the_page_format_uses_the_same_physical_units_as_text
 jlreq::TextLayout	tables	jlreq/document_pages#table_only_pages_link_to_the_original_rows
 jlreq::TextLine	block_extent bounds glyphs inline_extent origin writing_mode	jlreq/lib#result::tests::line_accessors_preserve_drawn_geometry
-jlreq::TextLine	block_extent_fixed	jlreq/geometry#a_tate_chu_yoko_run_occupies_one_inline_position
+jlreq::TextLine	block_extent_26_6	jlreq/geometry#a_tate_chu_yoko_run_occupies_one_inline_position
 jlreq::TextLine	index is_first_in_paragraph is_last_in_paragraph range	jlreq/document_pages#a_split_footnote_keeps_both_source_and_page_order
-jlreq::TextLine	inline_extent_fixed	jlreq/geometry#a_forced_break_leaves_a_line_that_accounts_for_itself
+jlreq::TextLine	inline_extent_26_6	jlreq/geometry#a_forced_break_leaves_a_line_that_accounts_for_itself
 jlreq::TextLine	paragraph_index	jlreq/high_level#lines_carry_indices_paragraph_membership_and_offset_lookup
 jlreq::TextLine	trims	jlreq/line_trims#an_ordinary_line_reports_no_trim
 jlreq::TextRole	DecimalPoint DigitGroupSeparator Plain SentenceMedial SentenceTerminator	jlreq/lib#engine::shaping::tests::declared_roles_override_heuristics
@@ -193,7 +192,7 @@ jlreq::TextRole	Formula Text	jlreq/lib#engine::shaping::tests::frames_and_numeri
 jlreq::TextRole	GroupedNumeral QuantitySymbol UnitSymbol WarichuBracket	jlreq/high_level#span_roles_and_document_validation_are_typed
 jlreq::TracedLayoutEngine	layout	jlreq/work_counters#the_work_one_paragraph_costs_is_what_it_was
 jlreq::TracedLayoutEngine	layout_document	jlreq/document_trace#recording_changes_neither_the_layout_nor_the_engine
-jlreq::Trim	amount amount_f32 jlreq range side	jlreq/line_trims#a_comma_reports_the_half_em_that_was_already_inside_its_advance
+jlreq::Trim	amount amount_26_6 jlreq range side	jlreq/line_trims#a_comma_reports_the_half_em_that_was_already_inside_its_advance
 jlreq::Widow	Allow	jlreq/lib#replay::tests::an_unstated_paragraph_tab_list_stays_unstated
 jlreq::Widow	MinimumClusters	jlreq/high_level#paragraph_style_accessors_preserve_authored_values
 jlreq::WritingMode	HorizontalTb VerticalRl	jlreq/lib#engine::shaping::tests::shape_directions_cover_both_writing_modes
@@ -403,7 +402,7 @@ jlreq_core::Ruby	base	jlreq_core/lib#pipeline::tests::ruby::phonetic_jukugo_plan
 jlreq_core::RubyKind	Group Jukugo Mono	jlreq_core/lib#trace::tests::each_ruby_kind_cites_its_own_positioning
 jlreq_core::RubyRun	annotation base new	jlreq_core/public_contracts#a_ruby_run_keeps_distinct_source_and_annotation_coordinates
 jlreq_core::ScriptPosition	Subscript Superscript	jlreq_core/public_api#a_single_page_cell_keeps_both_script_bands_outside_the_body
-jlreq_core::Severity	Error Info Warning	jlreq/lib#engine::preparation::tests::limits_core_resources_and_severities_map_without_collapsing
+jlreq_core::Severity jlreq::Severity	Error Info Warning	jlreq/shared_vocabulary#a_closed_enum_lists_every_value
 jlreq_core::ShapedText	clusters	jlreq_core/lib#verify::tests::a_placement_attributed_to_nothing_is_not_sound
 jlreq_core::ShapedText	frame	jlreq_core/public_contracts#an_exact_fit_keeps_the_input_frame_and_costs_nothing
 jlreq_core::ShapedText	new	jlreq_core/lib#normalize::tests::cluster_validation_distinguishes_range_and_advance_boundaries
