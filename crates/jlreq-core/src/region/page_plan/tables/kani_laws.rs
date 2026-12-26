@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 #[kani::proof]
 #[kani::unwind(4)]
 fn the_table_reservation_stops_before_the_footnote_band() {
-    let grid = PageGrid::new(8, 4, 3, 1).expect("grid");
+    let grid = PageGrid::of_cells(8, 4, 3, 1).expect("grid");
     let free: i32 = kani::any();
     kani::assume((0..=24).contains(&free));
     let vertical: bool = kani::any();

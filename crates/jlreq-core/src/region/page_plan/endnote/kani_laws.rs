@@ -6,7 +6,7 @@ use super::{Endnote, PageGrid, inline_extent};
 
 #[kani::proof]
 fn endnote_measures_respect_the_selected_count_and_indent() {
-    let Ok(grid) = PageGrid::new(9, 43, 1, 1) else {
+    let Ok(grid) = PageGrid::of_cells(9, 43, 1, 1) else {
         return;
     };
     let count: i32 = kani::any();
@@ -77,8 +77,8 @@ fn endnote_measures_respect_the_selected_count_and_indent() {
 #[kani::proof]
 fn endnote_slack_precedes_only_the_last_fragment_in_a_full_column() {
     use super::{BlockOffset, ColumnMeasure, PageSlot, block_extent};
-    let Ok(grid) =
-        PageGrid::new(9, 43, 4, 1).and_then(|g| g.with_gaps(block_extent(8), inline_extent(0)))
+    let Ok(grid) = PageGrid::of_cells(9, 43, 4, 1)
+        .and_then(|g| g.with_gaps(block_extent(8), inline_extent(0)))
     else {
         return;
     };

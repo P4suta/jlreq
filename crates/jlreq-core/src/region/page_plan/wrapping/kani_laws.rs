@@ -16,7 +16,7 @@ fn release_selects_only_in_range_anchors() {
     } else {
         IllustrationSide::InlineEnd
     };
-    let grid = PageGrid::new(1, 4, 3, 1).expect("three rows");
+    let grid = PageGrid::of_cells(1, 4, 3, 1).expect("three rows");
     let image = Illustration::new(Size::new(inline_extent(1), block_extent(2)).expect("two slots"));
     let entry = WrappedIllustration::new(image, side)
         .with_clearance(inline_extent(1), 2)
@@ -58,7 +58,7 @@ fn intersecting_strips_reserve_only_the_requested_logical_edge() {
     } else {
         IllustrationSide::InlineEnd
     };
-    let grid = PageGrid::new(1, 4, 3, 1).expect("three rows");
+    let grid = PageGrid::of_cells(1, 4, 3, 1).expect("three rows");
     let image = Illustration::new(Size::new(inline_extent(1), block_extent(2)).expect("two slots"));
     let entry = WrappedIllustration::new(image, side)
         .with_clearance(inline_extent(1), 2)
