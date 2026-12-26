@@ -11,8 +11,10 @@
 //! which [ADR 0015](../../docs/adr/0015-the-crate-graph-and-the-inline-line-seam.md) places here.
 
 mod flow_support;
+mod grid_support;
 
 use flow_support::{FixtureError, ensure, ensure_eq, refused};
+use grid_support::GridOfCells;
 
 use jlreq_core::{
     BlockExtent, CompositionLimits, CompositionResource, FlowLine, InlineExtent, InputErrorCode,
@@ -44,7 +46,7 @@ fn parallel_notes_share_the_body_depth_but_keep_their_own_measure() -> Result<()
         ParallelNoteEdge::{Foot, Head},
     };
     let at = BlockOffset::from_units;
-    let grid = PageGrid::new(8, 3, 2, 2)?;
+    let grid = PageGrid::of_cells(8, 3, 2, 2)?;
     let gap = InlineExtent::from_units(16);
     let vertical = WritingMode::VerticalRl;
     for (edge, body, note) in [(Head, 31, 0), (Foot, 0, 80)] {
@@ -93,7 +95,7 @@ fn parallel_notes_at_the_fore_edge_move_only_the_even_body() -> Result<(), Fixtu
         ParallelNoteEdge::{ForeEdge, Right},
     };
     let at = BlockOffset::from_units;
-    let grid = PageGrid::new(8, 3, 2, 2)?.with_gaps(block(4), InlineExtent::from_units(16))?;
+    let grid = PageGrid::of_cells(8, 3, 2, 2)?.with_gaps(block(4), InlineExtent::from_units(16))?;
     let mode = WritingMode::HorizontalTb;
     for (edge, even_body, even_note) in [(ForeEdge, 31, 0), (Right, 0, 80)] {
         let page = grid.with_parallel_area(ParallelNoteArea::new(edge, 5, 3)?)?;
@@ -124,7 +126,7 @@ fn parallel_notes_check_both_edges_and_replace_a_previous_reservation() -> Resul
         ParallelNoteEdge::{Foot, Head},
     };
     let at = BlockOffset::from_units;
-    let grid = PageGrid::new(8, 3, 2, 1)?;
+    let grid = PageGrid::of_cells(8, 3, 2, 1)?;
     let top = ParallelNoteArea::new(Head, 6, 4)?;
     let bottom = ParallelNoteArea::new(Foot, 5, 5)?.with_clearance(InlineExtent::zero())?;
     ensure_eq!(grid.parallel_area(), None);
@@ -150,11 +152,11 @@ fn parallel_notes_check_both_edges_and_replace_a_previous_reservation() -> Resul
             .is_err()
     );
     ensure!(
-        PageGrid::new(i32::MAX, 1, 1, 1)?
+        PageGrid::of_cells(i32::MAX, 1, 1, 1)?
             .with_parallel_area(bottom)
             .is_err()
     );
-    let full = PageGrid::new(8, 1, 1, 2)?.with_parallel_area(bottom)?;
+    let full = PageGrid::of_cells(8, 1, 1, 2)?.with_parallel_area(bottom)?;
     ensure!(
         full.with_gaps(block(0), InlineExtent::from_units(i32::MAX - 16))
             .is_err()
@@ -169,7 +171,7 @@ fn parallel_notes_move_headings_tables_and_pictures_with_the_body() -> Result<()
         ParallelNoteEdge::Head, Size,
     };
 
-    let grid = PageGrid::new(8, 4, 10, 1)?
+    let grid = PageGrid::of_cells(8, 4, 10, 1)?
         .with_gaps(block(4), InlineExtent::zero())?
         .with_parallel_area(ParallelNoteArea::new(Head, 5, 3)?)?;
     let mode = WritingMode::VerticalRl;
@@ -206,8 +208,8 @@ fn parallel_notes_leave_a_carried_footnote_and_its_rule_in_the_shifted_body()
     use jlreq_core::{
         FootnoteLine, FootnotePlacement, ParallelNoteArea, ParallelNoteEdge::ForeEdge,
     };
-    let page =
-        PageGrid::new(8, 4, 2, 1)?.with_parallel_area(ParallelNoteArea::new(ForeEdge, 5, 3)?)?;
+    let page = PageGrid::of_cells(8, 4, 2, 1)?
+        .with_parallel_area(ParallelNoteArea::new(ForeEdge, 5, 3)?)?;
     let mark = FlowLine::new(0..3, block(8), 0)?;
     let note = FootnoteLine::new(0, InlineExtent::from_units(6), block(6))?;
     let placed = page.place_footnotes(&[mark], &[note])?;
@@ -470,7 +472,7 @@ fn parallel_notes_require_a_target_and_room_for_each_line() -> Result<(), Fixtur
 #[test]
 fn parallel_notes_compare_gaps_without_clamping_the_last_edge() -> Result<(), FixtureError> {
     let at = jlreq_core::BlockOffset::from_units;
-    let grid = PageGrid::new(i32::MAX, 1, 1, 1)?;
+    let grid = PageGrid::of_cells(i32::MAX, 1, 1, 1)?;
     let first = parallel_line(1, Some(i32::MAX - 2), 1, 0)?;
     let last = parallel_line(1, Some(i32::MAX - 1), 1, i32::MAX - 2)?;
     let outside = parallel_line(1, Some(i32::MAX - 1), 1, i32::MAX - 1)?;
@@ -581,7 +583,7 @@ fn endnote_lengths_keep_whole_cells_and_align_both_rows() -> Result<(), FixtureE
             .measure(grid, em(7), false),
         None
     );
-    let narrow = PageGrid::new(i32::MAX, 1, 1, 1)?;
+    let narrow = PageGrid::of_cells(i32::MAX, 1, 1, 1)?;
     ensure_eq!(
         note.measure(narrow, em(i32::MAX), false),
         Some((em(i32::MAX), em(0)))
@@ -629,7 +631,7 @@ fn check_endnote_rows(grid: PageGrid) -> Result<(), FixtureError> {
 fn page_grid_allows_a_number_beside_a_figure_until_their_boxes_overlap() -> Result<(), FixtureError>
 {
     use jlreq_core::{PageLabels, Size};
-    let grid = PageGrid::new(8, 4, 6, 1)?;
+    let grid = PageGrid::of_cells(8, 4, 6, 1)?;
     let side = Size::square(8)?;
     let normally = PageLabels::new(None, Some(side));
     for (x, y, show) in [
@@ -664,7 +666,7 @@ fn page_grid_allows_a_number_beside_a_figure_until_their_boxes_overlap() -> Resu
 #[test]
 fn page_grid_omits_a_number_only_beside_an_object_on_its_edge() -> Result<(), FixtureError> {
     use jlreq_core::{LabelPosition, PageLabels, Size};
-    let grid = PageGrid::new(8, 4, 6, 1)?;
+    let grid = PageGrid::of_cells(8, 4, 6, 1)?;
     let size = Size::new(InlineExtent::from_units(8), block(6))?;
     let labels = PageLabels::new(Some(size), Some(size))
         .with_positions(LabelPosition::BottomOuter, LabelPosition::BottomOuter);
@@ -695,7 +697,7 @@ fn page_grid_omits_a_number_only_beside_an_object_on_its_edge() -> Result<(), Fi
 #[test]
 fn page_grid_checks_the_physical_edge_in_vertical_books() -> Result<(), FixtureError> {
     use jlreq_core::{LabelPosition, PageLabels, Size};
-    let grid = PageGrid::new(8, 12, 6, 1)?;
+    let grid = PageGrid::of_cells(8, 12, 6, 1)?;
     let size = Size::square(8)?;
     let object = Size::new(InlineExtent::from_units(12), block(4))?;
     for (position, page, x, y, show) in [
@@ -718,13 +720,13 @@ fn page_grid_checks_the_physical_edge_in_vertical_books() -> Result<(), FixtureE
 
 #[test]
 fn page_grid_preserves_a_single_cell_and_rejects_invalid_geometry() -> Result<(), FixtureError> {
-    let maximum = PageGrid::new(i32::MAX, 1, 1, 1)?
+    let maximum = PageGrid::of_cells(i32::MAX, 1, 1, 1)?
         .with_gaps(block(i32::MAX), InlineExtent::from_units(i32::MAX))?;
     ensure_eq!(
         maximum.dimensions(WritingMode::HorizontalTb),
         (i32::MAX, i32::MAX)
     );
-    let grid = PageGrid::new(8, 19, 40, 2)?;
+    let grid = PageGrid::of_cells(8, 19, 40, 2)?;
     ensure_eq!(grid.line_extent().units(), 152);
     ensure_eq!(grid.size().inline().units(), 304);
     ensure_eq!(grid.size().block().units(), 320);
@@ -733,7 +735,7 @@ fn page_grid_preserves_a_single_cell_and_rejects_invalid_geometry() -> Result<()
         PageGrid::new(1, 0, 1, 1),
         PageGrid::new(1, 1, 0, 1),
         PageGrid::new(1, 1, 1, 0),
-        PageGrid::new(i32::MAX, 2, 1, 1),
+        PageGrid::of_cells(i32::MAX, 2, 1, 1),
         PageGrid::new(2, 1, i32::MAX, 1),
         PageGrid::new(2, 1, 1, i32::MAX),
         grid.with_gaps(block(-1), InlineExtent::zero()),
@@ -753,7 +755,7 @@ fn page_grid_preserves_a_single_cell_and_rejects_invalid_geometry() -> Result<()
 #[test]
 fn page_grid_locates_the_first_cell_of_each_line() -> Result<(), FixtureError> {
     use WritingMode::{HorizontalTb, VerticalRl};
-    let grid = PageGrid::new(8, 3, 2, 2)?.with_gaps(block(4), InlineExtent::from_units(16))?;
+    let grid = PageGrid::of_cells(8, 3, 2, 2)?.with_gaps(block(4), InlineExtent::from_units(16))?;
     for (column, line, horizontal, vertical) in [
         (0, 0, (0, 0), (12, 0)),
         (0, 1, (0, 12), (0, 0)),
@@ -778,7 +780,7 @@ fn page_grid_locates_the_first_cell_of_each_line() -> Result<(), FixtureError> {
             None
         );
     }
-    let single = PageGrid::new(i32::MAX, 1, 1, 1)?
+    let single = PageGrid::of_cells(i32::MAX, 1, 1, 1)?
         .with_gaps(block(i32::MAX), InlineExtent::from_units(i32::MAX))?;
     ensure_eq!(
         single
@@ -793,7 +795,7 @@ fn page_grid_locates_the_first_cell_of_each_line() -> Result<(), FixtureError> {
 #[test]
 fn grid_positions_cover_the_recto_and_the_next_spread() -> Result<(), FixtureError> {
     use WritingMode::{HorizontalTb, VerticalRl};
-    let grid = PageGrid::new(8, 3, 2, 2)?.with_gaps(block(4), InlineExtent::from_units(16))?;
+    let grid = PageGrid::of_cells(8, 3, 2, 2)?.with_gaps(block(4), InlineExtent::from_units(16))?;
     for (ordinal, page, spread, column, vertical_left) in [
         (0, 1, 0, 0, true),
         (1, 1, 0, 1, true),
@@ -824,7 +826,7 @@ fn grid_positions_cover_the_recto_and_the_next_spread() -> Result<(), FixtureErr
 
 #[test]
 fn an_unsuitable_heading_reservation_leaves_the_cursor_unchanged() -> Result<(), FixtureError> {
-    let grid = PageGrid::new(8, 4, 5, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 5, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let mut cursor = jlreq_core::PageCursor::new(grid, WritingMode::VerticalRl);
     let before = cursor;
     let heading = jlreq_core::BlockHeading::new(3)?;
@@ -849,7 +851,7 @@ fn an_unsuitable_heading_reservation_leaves_the_cursor_unchanged() -> Result<(),
 #[test]
 fn a_recto_start_skips_exactly_the_unoccupied_verso() -> Result<(), FixtureError> {
     use jlreq_core::{BlockHeading, HeadingStart, PageCursor};
-    let grid = PageGrid::new(8, 3, 4, 1)?;
+    let grid = PageGrid::of_cells(8, 3, 4, 1)?;
     let mut cursor = PageCursor::new(grid, WritingMode::VerticalRl);
     let heading = BlockHeading::new(2)?.with_start(HeadingStart::Recto);
     for page in [1, 3, 5] {
@@ -867,7 +869,7 @@ fn a_recto_start_skips_exactly_the_unoccupied_verso() -> Result<(), FixtureError
 #[test]
 fn figure_199_leaves_any_shortfall_in_the_last_column() -> Result<(), FixtureError> {
     use jlreq_core::PageCursor;
-    let grid = PageGrid::new(8, 3, 30, 3)?;
+    let grid = PageGrid::of_cells(8, 3, 30, 3)?;
     let cursor = PageCursor::new(grid, WritingMode::HorizontalTb);
     for (index, expected) in [
         (0, (0, 0)),
@@ -917,7 +919,7 @@ fn footnotes_fit_whole_characters_and_keep_the_right_edge() -> Result<(), Fixtur
             ensure_eq!(grid.footnote_measure(em(invalid)), None);
         }
     }
-    let maximum = PageGrid::new(i32::MAX, 1, 1, 1)?;
+    let maximum = PageGrid::of_cells(i32::MAX, 1, 1, 1)?;
     ensure_eq!(
         maximum.footnote_measure(em(i32::MAX - 1)),
         Some((em(i32::MAX - 1), em(1)))
@@ -928,7 +930,7 @@ fn footnotes_fit_whole_characters_and_keep_the_right_edge() -> Result<(), Fixtur
 #[test]
 fn footnote_carry_runs_before_new_marks_and_never_loses_a_line() -> Result<(), FixtureError> {
     use jlreq_core::{FootnoteLine, FootnotePlacement};
-    let grid = PageGrid::new(8, 4, 4, 2)?.with_gaps(block(4), InlineExtent::from_units(8))?;
+    let grid = PageGrid::of_cells(8, 4, 4, 2)?.with_gaps(block(4), InlineExtent::from_units(8))?;
     let note = |anchor| FootnoteLine::new(anchor, InlineExtent::from_units(6), block(6));
     let lines = [note(0)?, note(0)?, note(0)?, note(0)?, note(1)?];
     let body = [
@@ -989,7 +991,7 @@ fn relative_illustrations_keep_the_original_column_at_twice_the_overflow()
         Size,
     };
     let cell = InlineExtent::from_units(16);
-    let grid = PageGrid::new(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let figure = |depth| Size::new(cell, block(depth)).map(Illustration::new);
     for (depth, expected) in [
         (44, AfterReference),
@@ -1018,7 +1020,7 @@ fn relative_illustrations_keep_the_original_column_at_twice_the_overflow()
     ensure_eq!(figure(66)?.position(grid, block(117)), None);
     let wide = Illustration::new(Size::new(InlineExtent::from_units(33), block(6))?);
     ensure_eq!(wide.position(grid, block(44)), None);
-    let largest = PageGrid::new(i32::MAX, 1, 1, 1)?;
+    let largest = PageGrid::of_cells(i32::MAX, 1, 1, 1)?;
     let equal = figure(i32::MAX)?.with_weight(i32::MAX, i32::MAX)?;
     ensure_eq!(
         equal.position(largest, block(1_073_741_823)),
@@ -1038,7 +1040,7 @@ fn illustrations_displace_overlapping_text_or_fill_the_vacated_space() -> Result
         IllustrationPosition::{AfterReference, ColumnFoot, NextColumn},
         Size,
     };
-    let grid = PageGrid::new(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let rows = (0..12)
         .map(|n| FlowLine::new(0..3, block(8), n))
         .collect::<Result<Vec<_>, _>>()?;
@@ -1092,7 +1094,7 @@ fn illustrations_displace_overlapping_text_or_fill_the_vacated_space() -> Result
 #[test]
 fn illustrations_keep_distinct_indices_and_require_valid_anchors() -> Result<(), FixtureError> {
     use jlreq_core::{Illustration, Size};
-    let grid = PageGrid::new(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let rows = (0..12)
         .map(|n| FlowLine::new(0..3, block(8), n))
         .collect::<Result<Vec<_>, _>>()?;
@@ -1135,7 +1137,7 @@ fn illustrations_keep_distinct_indices_and_require_valid_anchors() -> Result<(),
 #[test]
 fn dividable_table_headers_follow_physical_page_parity() -> Result<(), FixtureError> {
     use jlreq_core::{DividableTable, PageCursor};
-    let grid = PageGrid::new(8, 4, 4, 1)?;
+    let grid = PageGrid::of_cells(8, 4, 4, 1)?;
     let mut cursor = PageCursor::new(grid, WritingMode::VerticalRl);
     for _ in 0..44 {
         ensure!(cursor.body_line().is_some());
@@ -1222,7 +1224,7 @@ fn one_row_columns(
     repeat: bool,
 ) -> Result<usize, FixtureError> {
     use jlreq_core::{DividableTable, PageElement};
-    let grid = PageGrid::new(8, 4, 1, columns)?;
+    let grid = PageGrid::of_cells(8, 4, 1, columns)?;
     let body = vec![block(7); count];
     let header = [block(1)];
     let table = DividableTable::new(grid.line_extent(), &body).with_header(&header);
@@ -1291,7 +1293,7 @@ fn check_table_row(
 #[test]
 fn a_table_never_breaks_between_caption_header_and_first_row() -> Result<(), FixtureError> {
     use jlreq_core::{DividableTable, PageCursor};
-    let grid = PageGrid::new(8, 4, 3, 2)?.with_gaps(block(4), InlineExtent::from_units(8))?;
+    let grid = PageGrid::of_cells(8, 4, 3, 2)?.with_gaps(block(4), InlineExtent::from_units(8))?;
     let rows = blocks([10, 10, 9, 16, 7]);
     let header = blocks([4, 4]);
     let caption = blocks([4, 3]);
@@ -1359,7 +1361,7 @@ fn simultaneous_marks_share_the_column_instead_of_overlapping() -> Result<(), Fi
     use jlreq_core::{
         DividableTable, FootnoteLine, Illustration, PageElement, PageElementKind, Size,
     };
-    let grid = PageGrid::new(8, 4, 6, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 6, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let data = blocks([12, 12, 12]);
     let header = blocks([4]);
     let table = DividableTable::new(grid.line_extent(), &data).with_header(&header);
@@ -1425,7 +1427,7 @@ fn simultaneous_marks_share_the_column_instead_of_overlapping() -> Result<(), Fi
 #[test]
 fn a_heading_precedes_a_complete_split_note_and_inline_picture() -> Result<(), FixtureError> {
     use jlreq_core::{BlockHeading, FootnoteLine, Illustration, PageElement, Size};
-    let grid = PageGrid::new(8, 4, 6, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 6, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let note = FootnoteLine::new(1, InlineExtent::from_units(6), block(6))?;
     let sizes = blocks([8]);
     let group = PageElement::Heading(BlockHeading::new(2)?, &sizes);
@@ -1476,7 +1478,7 @@ fn a_weighted_illustration_can_displace_body_lines_after_a_heading() -> Result<(
     use jlreq_core::{
         BlockHeading, Illustration, IllustrationPosition, PageElement, PageElementKind, Size,
     };
-    let grid = PageGrid::new(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
+    let grid = PageGrid::of_cells(8, 4, 10, 1)?.with_gaps(block(4), InlineExtent::zero())?;
     let depths = blocks([8]);
     let group = PageElement::Heading(BlockHeading::new(2)?, &depths);
     let row = PageElement::Line(block(8));
@@ -1735,7 +1737,8 @@ fn page_grid_sets_vertical_labels_on_the_fore_edge() -> Result<(), FixtureError>
 #[test]
 fn spanning_headings_choose_the_first_legal_column_before_balancing() -> Result<(), FixtureError> {
     use jlreq_core::{BlockHeading, SpanningHeading};
-    let grid = PageGrid::new(8, 19, 40, 5)?.with_gaps(block(4), InlineExtent::from_units(16))?;
+    let grid =
+        PageGrid::of_cells(8, 19, 40, 5)?.with_gaps(block(4), InlineExtent::from_units(16))?;
     let heading = BlockHeading::new(3)?;
     let span = SpanningHeading::new(heading, 3)?;
     ensure_eq!(span.heading(), heading);
@@ -1752,7 +1755,7 @@ fn spanning_headings_choose_the_first_legal_column_before_balancing() -> Result<
     ] {
         ensure_eq!(span.first_column(grid, column, line), Some(start));
     }
-    let odd = PageGrid::new(8, 19, 41, 5)?;
+    let odd = PageGrid::of_cells(8, 19, 41, 5)?;
     ensure_eq!(span.first_column(odd, 2, 20), Some(1));
     ensure_eq!(span.first_column(odd, 2, 21), Some(2));
     let pinned = span.with_first_column(2)?;
