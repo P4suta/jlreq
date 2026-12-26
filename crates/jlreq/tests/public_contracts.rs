@@ -220,7 +220,7 @@ fn option_errors_identify_the_rejected_dimension() {
             OptionKind::TabStop,
         ),
         (
-            page.with_gaps(1.0, -1.0).unwrap_err(),
+            page.with_column_gap(-1.0).unwrap_err(),
             OptionKind::ColumnGap,
         ),
         (

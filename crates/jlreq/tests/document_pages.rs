@@ -91,7 +91,8 @@ fn parallel_area_replay_preserves_fractional_cells_and_the_chosen_edge() -> Resu
     ] {
         let area = note_area(edge, 5.125, 3)?
             .with_clearance(1.25)?
-            .with_gaps(1.5, Some(2.75))?;
+            .with_line_gap(1.5)?
+            .with_note_gap(2.75)?;
         let area = if mode == VerticalRl {
             area.by_spread()?
         } else {
@@ -155,12 +156,32 @@ fn parallel_area_defaults_survive_replay_and_reject_conflicting_writing_modes()
     ensure!(jlreq::layout_document(&body, &fonts, horizontal).is_err());
     ensure!(note_area(Head, 6.0, 0).is_err());
     ensure!(head.with_clearance(-0.25).is_err());
-    ensure!(head.with_gaps(0.0, Some(f32::INFINITY)).is_err());
+    ensure!(head.with_note_gap(f32::INFINITY).is_err());
     let body_size = note_area(Head, 8.0, 3)?;
     ensure!(base.with_parallel_area(body_size).is_err());
     let too_long = note_area(Head, 5.0, 2_000_000)?;
     ensure!(base.with_parallel_area(too_long).is_err());
     Ok(())
+}
+
+#[test]
+fn replay_uses_the_parallel_line_gap_when_the_note_gap_is_absent() {
+    let page = "characters-per-line=2 lines-per-column=3 columns=1 column-gap=0";
+    let side = "parallel-edge=right parallel-cell=320 parallel-characters=3";
+    let prefix = format!("jlreq.replay/2\ntext \"あ\"\noption font-size=512 {page} {side}");
+    for (fields, line, note) in [
+        ("", 2.5_f32, 2.5_f32),
+        (" parallel-line-gap=96", 1.5, 1.5),
+        (" parallel-note-gap=176", 2.5, 2.75),
+        (" parallel-line-gap=96 parallel-note-gap=0", 1.5, 0.0),
+    ] {
+        let input = format!("{prefix}{fields}\n");
+        let saved = jlreq::replay::read(&input).expect("a valid area");
+        let page = saved.options().page_format().expect("a page");
+        let area = page.parallel_area().expect("a parallel area");
+        assert_eq!(area.line_gap().to_bits(), line.to_bits(), "{fields}");
+        assert_eq!(area.note_gap().to_bits(), note.to_bits(), "{fields}");
+    }
 }
 
 #[test]
@@ -328,7 +349,9 @@ fn parallel_notes_follow_reference_order_and_keep_distinct_gaps() -> Result<(), 
         .parallel_note("early", 4..10, jlreq::Anchor::new("body", 0))?
         .paragraph("body", 11..17)?;
     let doc = doc.build()?;
-    let area = note_area(jlreq::ParallelNoteEdge::Right, 10.0, 1)?.with_gaps(2.0, Some(4.0))?;
+    let area = note_area(jlreq::ParallelNoteEdge::Right, 10.0, 1)?
+        .with_line_gap(2.0)?
+        .with_note_gap(4.0)?;
     let options = LayoutOptions::for_pages(page_format(16.0, 2, 3, 1)?.with_parallel_area(area)?);
     let layout = jlreq::layout_document(&doc, &fonts, options)?;
     let rows = layout
@@ -416,7 +439,9 @@ fn parallel_notes_require_a_body_cluster_and_an_area_and_a_single_role() -> Resu
 
 #[test]
 fn the_page_format_uses_the_same_physical_units_as_text() -> Result<(), FixtureError> {
-    let grid = page_format(8.0, 19, 40, 2)?.with_gaps(4.0, 16.0)?;
+    let grid = page_format(8.0, 19, 40, 2)?
+        .with_line_gap(4.0)?
+        .with_column_gap(16.0)?;
     let options = LayoutOptions::for_pages(grid);
     ensure_eq!(options.page_format(), Some(grid));
     ensure_eq!(options.font_size().value_26_6(), 512);
@@ -432,11 +457,11 @@ fn the_page_format_uses_the_same_physical_units_as_text() -> Result<(), FixtureE
     );
     ensure_eq!(
         options.with_line_gap(0.0)?.page_format(),
-        Some(grid.with_gaps(0.0, 16.0)?)
+        Some(grid.with_line_gap(0.0)?)
     );
     ensure!(page_format(8.0, 1, 1, 0).is_err());
     ensure!(page_format(8.0, i32::MAX, 1, 1).is_err());
-    ensure!(grid.with_gaps(1.0, -1.0).is_err());
+    ensure!(grid.with_column_gap(-1.0).is_err());
     let continuous = layout_options(152.0, 8.0)?;
     ensure_eq!(continuous.page_format(), None);
     let result: TextLayout = jlreq::layout("あ", &fonts()?, continuous)?;
@@ -447,7 +472,11 @@ fn the_page_format_uses_the_same_physical_units_as_text() -> Result<(), FixtureE
 #[test]
 fn endnote_fragments_link_the_rendered_lines_after_a_page_break() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let options = LayoutOptions::for_pages(page_format(9.0, 43, 2, 1)?.with_gaps(8.0, 0.0)?);
+    let options = LayoutOptions::for_pages(
+        page_format(9.0, 43, 2, 1)?
+            .with_line_gap(8.0)?
+            .with_column_gap(0.0)?,
+    );
     let mut doc = DocumentBuilder::new("本\n甲乙丙丁戊");
     let note = jlreq::Endnote::new(jlreq::Anchor::new("body", 0))
         .with_first_line_characters(52)?
@@ -577,7 +606,9 @@ fn endnotes_need_an_earlier_body_cluster_and_distinct_replay_fields() -> Result<
 #[test]
 fn endnote_replay_keeps_the_hanging_indent_in_each_writing_mode() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let page = page_format(9.0, 43, 4, 1)?.with_gaps(8.0, 0.0)?;
+    let page = page_format(9.0, 43, 4, 1)?
+        .with_line_gap(8.0)?
+        .with_column_gap(0.0)?;
     let mut doc = DocumentBuilder::new("本\n注記\n文");
     doc.paragraph("body", 0..3)?
         .paragraph("n", 4..10)?
@@ -622,7 +653,9 @@ fn endnote_replay_keeps_the_hanging_indent_in_each_writing_mode() -> Result<(), 
 #[test]
 fn headings_use_their_own_depth_for_vertical_and_horizontal_cells() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let page = page_format(16.0, 4, 3, 1)?.with_gaps(0.0, 0.0)?;
+    let page = page_format(16.0, 4, 3, 1)?
+        .with_line_gap(0.0)?
+        .with_column_gap(0.0)?;
     let mut builder = DocumentBuilder::new("見\n文");
     builder
         .heading(
@@ -668,7 +701,9 @@ fn headings_use_their_own_depth_for_vertical_and_horizontal_cells() -> Result<()
 #[test]
 fn page_marks_keep_base_cells_and_selection_on_the_grid() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let format = page_format(16.0, 4, 2, 1)?.with_gaps(8.0, 0.0)?;
+    let format = page_format(16.0, 4, 2, 1)?
+        .with_line_gap(8.0)?
+        .with_column_gap(0.0)?;
     let mut builder = DocumentBuilder::new("日本\n語");
     builder.reference_mark(0..6, "一")?;
     let document = builder.build()?;
@@ -940,7 +975,9 @@ fn spanning_headings_save_a_requested_start_and_reject_incomplete_fields()
 fn spanning_headings_keep_source_order_when_page_columns_interleave() -> Result<(), FixtureError> {
     use jlreq::BlockHeading;
     let fonts = fonts()?;
-    let grid = page_format(16.0, 4, 8, 3)?.with_gaps(0.0, 16.0)?;
+    let grid = page_format(16.0, 4, 8, 3)?
+        .with_line_gap(0.0)?
+        .with_column_gap(16.0)?;
     let mut builder =
         DocumentBuilder::new("日\n日\n日\n日\n日\n日\n日\n見出し見出し見出し見出し\n後");
     builder
@@ -1251,7 +1288,9 @@ fn relative_illustrations_keep_their_own_anchor_among_wrapped_images() -> Result
 fn printed_labels_place_vertical_text_along_both_fore_edges() -> Result<(), FixtureError> {
     use jlreq::LabelPosition::ForeEdge;
     let fonts = fonts()?;
-    let format = page_format(16.0, 12, 2, 1)?.with_gaps(4.0, 0.0)?;
+    let format = page_format(16.0, 12, 2, 1)?
+        .with_line_gap(4.0)?
+        .with_column_gap(0.0)?;
     let mut builder = DocumentBuilder::new("日\n本\n語");
     builder.page_labels(
         jlreq::PageLabels::new(FontSize::try_new(8.0)?)
@@ -1394,7 +1433,9 @@ fn printed_labels_reject_ambiguous_or_incomplete_replay_records() -> Result<(), 
 fn printed_labels_keep_separate_text_ranges_and_use_document_fonts() -> Result<(), FixtureError> {
     let fonts = fonts()?;
     let text = "日\n本\n語\nの\n本";
-    let format = page_format(16.0, 4, 2, 1)?.with_gaps(4.0, 0.0)?;
+    let format = page_format(16.0, 4, 2, 1)?
+        .with_line_gap(4.0)?
+        .with_column_gap(0.0)?;
     let labels =
         jlreq::PageLabels::new(FontSize::try_new(8.0)?).with_running_heads("節", Some("章"))?;
     let mut builder = DocumentBuilder::new(text);
@@ -1464,7 +1505,9 @@ fn printed_labels_skip_blanks_and_reject_extra_lines() -> Result<(), FixtureErro
             .map_err(jlreq::LayoutError::from)?
             .with_start(jlreq::HeadingStart::Verso),
     )?;
-    let format = page_format(16.0, 4, 2, 1)?.with_gaps(4.0, 0.0)?;
+    let format = page_format(16.0, 4, 2, 1)?
+        .with_line_gap(4.0)?
+        .with_column_gap(0.0)?;
     let settings = LayoutOptions::for_pages(format);
     let layout = jlreq::layout_document(&book.build()?, &fonts, settings.clone())?;
     let [blank, second, third] = layout.pages() else {
@@ -1489,7 +1532,9 @@ fn printed_labels_skip_blanks_and_reject_extra_lines() -> Result<(), FixtureErro
 fn balance_the_body_after_a_heading_before_a_forced_page() -> Result<(), FixtureError> {
     use jlreq::{BlockHeading, HeadingStart};
     let fonts = fonts()?;
-    let grid = page_format(16.0, 3, 5, 2)?.with_gaps(4.0, 8.0)?;
+    let grid = page_format(16.0, 3, 5, 2)?
+        .with_line_gap(4.0)?
+        .with_column_gap(8.0)?;
     let title = BlockHeading::new(2).map_err(jlreq::LayoutError::from)?;
     for start in [HeadingStart::Page, HeadingStart::Recto, HeadingStart::Verso] {
         let mut builder = DocumentBuilder::new("見\n一\n二\n三\n四\n五\n次\n六");
@@ -1524,7 +1569,9 @@ fn balance_the_body_after_a_heading_before_a_forced_page() -> Result<(), Fixture
 #[test]
 fn the_last_horizontal_page_balances_its_unreserved_columns() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let grid = page_format(16.0, 4, 4, 3)?.with_gaps(4.0, 8.0)?;
+    let grid = page_format(16.0, 4, 4, 3)?
+        .with_line_gap(4.0)?
+        .with_column_gap(8.0)?;
     for (mode, expected) in [
         (WritingMode::HorizontalTb, vec![0..3, 3..6, 6..7]),
         (WritingMode::VerticalRl, vec![0..4, 4..7]),
@@ -2349,7 +2396,9 @@ fn saved_replays_migrate_to_documents_without_changing_the_request() -> Result<(
 
 #[test]
 fn replay_restores_the_exact_page_grid_before_layout() -> Result<(), FixtureError> {
-    let format = page_format(16.125, 3, 2, 2)?.with_gaps(1.5, 7.25)?;
+    let format = page_format(16.125, 3, 2, 2)?
+        .with_line_gap(1.5)?
+        .with_column_gap(7.25)?;
     let fonts = fonts()?;
     let doc = DocumentBuilder::new("読み返す\n見開きの各ページ").build()?;
     for mode in WritingMode::ALL {
@@ -2429,7 +2478,9 @@ fn check_sides(layout: &TextLayout, mode: WritingMode) -> Result<(), FixtureErro
 fn a_selection_and_a_caret_can_address_either_side_of_a_page_break() -> Result<(), FixtureError> {
     use jlreq::Affinity::{Downstream, Upstream};
     let fonts = fonts()?;
-    let format = page_format(16.0, 2, 2, 1)?.with_gaps(4.0, 0.0)?;
+    let format = page_format(16.0, 2, 2, 1)?
+        .with_line_gap(4.0)?
+        .with_column_gap(0.0)?;
     for mode in WritingMode::ALL {
         let options = LayoutOptions::for_pages(format).with_writing_mode(mode);
         let layout = jlreq::layout(&"字".repeat(10), &fonts, options)?;
@@ -2460,7 +2511,9 @@ fn a_selection_and_a_caret_can_address_either_side_of_a_page_break() -> Result<(
 fn caret_motion_keeps_the_column_relative_inline_offset() -> Result<(), FixtureError> {
     use jlreq::Affinity::Upstream;
     let fonts = fonts()?;
-    let format = page_format(16.0, 2, 2, 2)?.with_gaps(4.0, 8.0)?;
+    let format = page_format(16.0, 2, 2, 2)?
+        .with_line_gap(4.0)?
+        .with_column_gap(8.0)?;
     for mode in WritingMode::ALL {
         let options = LayoutOptions::for_pages(format).with_writing_mode(mode);
         let layout = jlreq::layout(&"字".repeat(16), &fonts, options)?;
@@ -2481,7 +2534,9 @@ fn caret_motion_keeps_the_column_relative_inline_offset() -> Result<(), FixtureE
 #[test]
 fn geometry_inspection_respects_page_and_column_boundaries() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let format = page_format(16.0, 2, 3, 2)?.with_gaps(4.0, 8.0)?;
+    let format = page_format(16.0, 2, 3, 2)?
+        .with_line_gap(4.0)?
+        .with_column_gap(8.0)?;
     for mode in WritingMode::ALL {
         let options = LayoutOptions::for_pages(format).with_writing_mode(mode);
         let layout = jlreq::layout(&"字".repeat(24), &fonts, options)?;
@@ -2494,7 +2549,9 @@ fn geometry_inspection_respects_page_and_column_boundaries() -> Result<(), Fixtu
 #[test]
 fn repeated_page_positions_preserve_source_bytes_and_column_order() -> Result<(), FixtureError> {
     let fonts = fonts()?;
-    let grid = page_format(16.0, 2, 2, 2)?.with_gaps(4.0, 8.0)?;
+    let grid = page_format(16.0, 2, 2, 2)?
+        .with_line_gap(4.0)?
+        .with_column_gap(8.0)?;
     let doc = DocumentBuilder::new("あ".repeat(18)).build()?;
     for (mode, starts, probe, left) in [
         (
