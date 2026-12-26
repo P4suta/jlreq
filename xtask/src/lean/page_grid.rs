@@ -8166,16 +8166,15 @@ pub(super) fn measured_object(
     mode: WritingMode,
     bounds: crate::Rect,
 ) -> Result<MarginBox, jlreq_core::InputError> {
-    let (x, y, w, h) = bounds.as_26_6();
     let (inline, block) = match mode {
-        WritingMode::HorizontalTb => (w, h),
-        WritingMode::VerticalRl => (h, w),
+        WritingMode::HorizontalTb => (bounds.width_26_6(), bounds.height_26_6()),
+        WritingMode::VerticalRl => (bounds.height_26_6(), bounds.width_26_6()),
     };
     let extent = jlreq_core::Size::new(
         crate::units::inline_extent(inline),
         crate::units::block_extent(block),
     )?;
-    Ok(((x, y), extent))
+    Ok(((bounds.x_26_6(), bounds.y_26_6()), extent))
 }
 
 fn page_objects(state: &LayoutState<'_>) -> Result<PageObjects, LayoutError> {

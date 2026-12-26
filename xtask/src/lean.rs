@@ -9895,13 +9895,13 @@ mod tests {
             ),
             (
                 "crates/jlreq/src/engine/layout/labels.rs",
-                "WritingMode::VerticalRl => (h, w)",
-                "WritingMode::VerticalRl => (w, h)",
+                "(bounds.height_26_6(), bounds.width_26_6())",
+                "(bounds.width_26_6(), bounds.height_26_6())",
             ),
             (
                 "crates/jlreq/src/engine/layout/labels.rs",
-                "Ok(((x, y), extent))",
-                "Ok(((y, x), extent))",
+                "(bounds.x_26_6(), bounds.y_26_6())",
+                "(bounds.y_26_6(), bounds.x_26_6())",
             ),
         ]);
     }
