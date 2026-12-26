@@ -52,31 +52,37 @@ fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let size = FontSize::try_new(12.0).unwrap();
     let base = PageFormat::try_new(size, COUNTS).unwrap();
     assert_eq!(base.font_size(), size);
-    assert_eq!(base.orphan(), NonZeroU16::MIN);
-    assert_eq!(base.widow(), NonZeroU16::MIN);
+    let minima = |page: PageFormat| [page.orphan(), page.widow()];
+    let distances = |page: PageFormat| [page.line_gap().to_bits(), page.column_gap().to_bits()];
+    assert_eq!(minima(base), [NonZeroU16::MIN; 2]);
     let orphan = NonZeroU16::new(2).unwrap();
     let widow = NonZeroU16::new(3).unwrap();
     let line = base.with_line_gap(1.25).unwrap();
-    assert_eq!(line.line_gap().to_bits(), 1.25_f32.to_bits());
-    assert_eq!(line.column_gap().to_bits(), base.column_gap().to_bits());
+    assert_eq!(
+        distances(line),
+        [1.25_f32.to_bits(), base.column_gap().to_bits()]
+    );
     let column = base.with_column_gap(2.5).unwrap();
-    assert_eq!(column.line_gap().to_bits(), base.line_gap().to_bits());
-    assert_eq!(column.column_gap().to_bits(), 2.5_f32.to_bits());
+    assert_eq!(
+        distances(column),
+        [base.line_gap().to_bits(), 2.5_f32.to_bits()]
+    );
     let gaps = line.with_column_gap(2.5).unwrap();
     assert_eq!(gaps, column.with_line_gap(1.25).unwrap());
     let before = gaps.with_orphan(orphan);
-    assert_eq!(before.orphan(), orphan);
-    assert_eq!(before.widow(), NonZeroU16::MIN);
+    assert_eq!(minima(before), [orphan, NonZeroU16::MIN]);
     let after = gaps.with_widow(widow);
-    assert_eq!(after.orphan(), NonZeroU16::MIN);
-    assert_eq!(after.widow(), widow);
+    assert_eq!(minima(after), [NonZeroU16::MIN, widow]);
     let format = before.with_widow(widow);
     assert_eq!(format, after.with_orphan(orphan));
     assert_eq!(format.with_orphan(NonZeroU16::MAX).widow(), widow);
     assert_eq!(format.with_widow(NonZeroU16::MAX).orphan(), orphan);
-    assert_eq!(format.characters_per_line(), 15);
-    assert_eq!(format.lines_per_column(), 8);
-    assert_eq!(format.columns(), 2);
+    let counts = GridCounts {
+        characters_per_line: format.characters_per_line(),
+        lines_per_column: format.lines_per_column(),
+        columns: format.columns(),
+    };
+    assert_eq!(counts, COUNTS);
     assert_eq!(format.column_gap().to_bits(), 2.5_f32.to_bits());
     let options = LayoutOptions::for_pages(format);
     assert_eq!(options.font_size(), size);
