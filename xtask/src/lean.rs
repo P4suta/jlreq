@@ -11135,21 +11135,13 @@ mod tests {
 
     #[test]
     fn the_facade_uses_each_registration_to_recover_the_page_source() {
-        let root = workspace_root().expect("workspace");
-        let tree = Tree::load(&root).expect("tracked sources");
-        let images = tree
-            .text("crates/jlreq/src/document/illustrations.rs")
-            .unwrap();
-        let layout = tree.text("crates/jlreq/src/engine/layout.rs").unwrap();
-        let notes = tree
-            .text("crates/jlreq/src/engine/layout/footnotes.rs")
-            .unwrap();
-        assert!(images.contains("wrapped.get(image.index)?"));
-        assert!(images.contains("relative.get(image.index)?"));
-        assert!(images.contains("Some(image.item.rule)"));
-        assert!(layout.contains(".get(fragment.index)"));
-        assert!(notes.contains(".get_mut(note.index)"));
-        assert!(notes.contains("Source::Margin(note.index, rule)"));
+        let layout = "crates/jlreq/src/engine/layout.rs";
+        let images = "crates/jlreq/src/document/illustrations.rs";
+        grid_rejects(&[
+            (layout, ".get(fragment.index)", ".get(0)"),
+            (images, "wrapped.get(image.index)?", "wrapped.get(0)?"),
+            (images, "relative.get(image.index)?", "relative.get(0)?"),
+        ]);
     }
 
     #[test]

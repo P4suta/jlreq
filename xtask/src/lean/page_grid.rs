@@ -3508,6 +3508,19 @@ impl LayoutState<'_> {
         }
         Ok(())
     }
+    fn record_objects(&mut self, result: &jlreq_core::PageLayout) -> Result<(), LayoutError> {
+        let mode = self.options.writing_mode;
+        for fragment in result.tables() {
+            let table = self
+                .document
+                .tables
+                .get(fragment.index)
+                .ok_or_else(incomplete_page)?;
+            crate::TableFragment::record(&mut self.tables, table, &fragment.item, mode)
+                .ok_or_else(incomplete_page)?;
+        }
+        Ok(())
+    }
 }
 fn build_core_paragraph(
     (document, options): (&Document, &LayoutOptions),
