@@ -75,8 +75,16 @@ Glyph, line, and layout `bounds` are physical layout-cell bounds rather than ink
 They include whitespace and annotation cells.
 Outline ink bounds remain a renderer concern.
 
-Use `LayoutEngine` for repeated work, `DocumentBuilder` for spans, paragraph styles,
-explicit break control, ruby and the other eight typed inline constructs, and `jlreq::core` when text is already shaped and the caller wants exact control over clusters and break opportunities.
+Reuse a `LayoutEngine` for repeated calls.
+Call `engine.traced(&mut trace)` to record the decisions of `layout` or `layout_document`.
+Use `DocumentBuilder` to set spans, paragraph styles, and breaks.
+The builder also supports ruby and eight other inline constructs.
+Call `build` to copy the current document and keep editing the builder.
+For text that you have already shaped, use `jlreq::core` to set clusters and break opportunities.
+
+Use `RegionPlan::builder` and `TextLayout::flow` to divide continuous text into frames.
+Use `LayoutOptions::for_pages` to choose line and page breaks together.
+A layout with a page format rejects a region plan.
 
 ## Composition policy (組版ポリシー)
 

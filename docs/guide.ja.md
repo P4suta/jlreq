@@ -362,10 +362,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## ページ・段組に流し込む（block軸の分割）
 
-`TextLayout` は連続した行の並びです。
-ページや段は block 軸の有限の区画で、1つの並びを複数の区画に切ることは **もう一方の軸の分割選択**です。
-`TextLayout::flow` がそれを行います。
-
 ```rust,no_run
 # use std::error::Error;
 use jlreq::{FontLibrary, FontSize, LayoutOptions, LineExtent, RegionPlan};
@@ -401,11 +397,7 @@ for region in layout.flow(&plan)?.regions() {
 `LayoutOptions::for_pages` で組んだレイアウトは、行を各ページへ割り当て済みです。
 `flow` は、ページを持つレイアウトを `layout.invalid-option` で拒否します。
 
-> **この層が答えないこと。** JLReq §2 は基本版面の設計を、§4 は見出し・注・図版・表の
-> 配置を述べますが、本ライブラリはそのどちらにも答えません（`xtask/src/inventory.rs`）。
-> ここに現れる数値はすべて呼び出し側の実測値で、仕様から導いたものではありません。
-> 費用関数と、参照実装2つがこれを実装しない理由は
-> [ADR 0034](adr/0034-the-block-axis-is-a-search-with-no-specification.md) にあります。
+[`LayoutOptions::for_pages`](guide.md#compose-pages) · [`TextLayout::flow`](adr/0034-the-block-axis-is-a-search-with-no-specification.md)
 
 ## そのレイアウトを1ファイルで渡す（再現バンドル）
 
