@@ -45,10 +45,9 @@ fn refused_options() -> Result<Vec<Option<OptionKind>>, LayoutError> {
 }
 
 #[test]
-fn one_name_starts_a_region_plan() {
-    let source = include_str!("../src/flow.rs");
-    let starts = source.matches("(extent: f32) -> Result<RegionPlanBuilder, LayoutError>");
-    assert_eq!(starts.count(), 1);
+fn a_borrowed_trace_starts_a_traced_layout() {
+    let exports = include_str!("../src/lib.rs");
+    assert!(exports.contains("TracedLayoutEngine"));
 }
 
 #[test]
