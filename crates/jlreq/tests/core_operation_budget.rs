@@ -82,11 +82,9 @@ fn traced_calls_share_the_budget_and_reusing_an_engine_starts_a_fresh_budget()
         let mut trace = jlreq::trace::DocumentTrace::new();
         trace.set_max_events(0);
         expect_core_limit(
-            engine.layout_traced(
-                "f\nf",
-                jlreq::LayoutContext::new(&fonts, options(mode, ONE_TRANSITION)?),
-                &mut trace,
-            ),
+            engine
+                .traced(&mut trace)
+                .layout("f\nf", &fonts, options(mode, ONE_TRANSITION)?),
             ONE_TRANSITION,
             TWO_TRANSITIONS,
         )?;

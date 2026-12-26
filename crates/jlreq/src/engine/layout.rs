@@ -233,19 +233,10 @@ fn grapheme_ranges(source: &str) -> impl Iterator<Item = Range<usize>> + '_ {
         .scan(0, |start, end| Some(std::mem::replace(start, end)..end))
 }
 
-/// Font resources and validated options for one layout call.
-#[derive(Debug, Clone)]
-pub struct LayoutContext<'a> {
+/// The fonts and the options of one call.
+struct LayoutContext<'a> {
     fonts: &'a FontLibrary,
     options: LayoutOptions,
-}
-
-impl<'a> LayoutContext<'a> {
-    /// Bind one font library to the options used for composition.
-    #[must_use]
-    pub const fn new(fonts: &'a FontLibrary, options: LayoutOptions) -> Self {
-        Self { fonts, options }
-    }
 }
 
 /// Reusable high-level layout engine.
@@ -275,6 +266,49 @@ impl Default for LayoutEngine {
     }
 }
 
+/// An engine that records the decisions of each call in a borrowed trace.
+///
+/// [`LayoutEngine::traced`] returns it.
+/// Recording changes no result.
+/// A call that fails keeps the decisions that it recorded before the failure.
+#[derive(Debug)]
+pub struct TracedLayoutEngine<'a> {
+    engine: &'a mut LayoutEngine,
+    trace: &'a mut DocumentTrace,
+}
+
+impl TracedLayoutEngine<'_> {
+    /// Lay out plain UTF-8 text in the same way as [`LayoutEngine::layout`].
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`LayoutEngine::layout`].
+    pub fn layout(
+        &mut self,
+        text: &str,
+        fonts: &FontLibrary,
+        options: LayoutOptions,
+    ) -> Result<TextLayout, LayoutError> {
+        let document = DocumentBuilder::new(text).finish()?;
+        self.layout_document(&document, fonts, options)
+    }
+
+    /// Lay out a typed document in the same way as [`LayoutEngine::layout_document`].
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`LayoutEngine::layout_document`].
+    pub fn layout_document(
+        &mut self,
+        document: &Document,
+        fonts: &FontLibrary,
+        options: LayoutOptions,
+    ) -> Result<TextLayout, LayoutError> {
+        self.engine
+            .layout_document_inner(document, LayoutContext { fonts, options }, self.trace)
+    }
+}
+
 impl LayoutEngine {
     /// Build an empty reusable engine.
     #[must_use]
@@ -283,6 +317,16 @@ impl LayoutEngine {
             composer: jlreq_core::Composer::new(),
             shaping_buffer: Buffer::new(),
             shape_features: Vec::new(),
+        }
+    }
+
+    /// Record the decisions of the calls that follow in `trace`.
+    ///
+    /// [`crate::trace`] describes the format and the families of decisions.
+    pub const fn traced<'a>(&'a mut self, trace: &'a mut DocumentTrace) -> TracedLayoutEngine<'a> {
+        TracedLayoutEngine {
+            engine: self,
+            trace,
         }
     }
 
@@ -301,26 +345,8 @@ impl LayoutEngine {
         fonts: &FontLibrary,
         options: LayoutOptions,
     ) -> Result<TextLayout, LayoutError> {
-        let document = DocumentBuilder::new(text).build()?;
-        self.layout_document(&document, fonts, options)
-    }
-
-    /// Lay out plain UTF-8 text, recording why the result came out as it did.
-    ///
-    /// The trace is a runtime choice and never a second code path, so what it explains is exactly what [`layout`](Self::layout) does.
-    /// See [`crate::trace`] for the format and for choosing which families to record.
-    ///
-    /// # Errors
-    ///
-    /// Exactly [`layout`](Self::layout)'s errors.
-    pub fn layout_traced(
-        &mut self,
-        text: &str,
-        context: LayoutContext<'_>,
-        trace: &mut DocumentTrace,
-    ) -> Result<TextLayout, LayoutError> {
-        let document = DocumentBuilder::new(text).build()?;
-        self.layout_document_inner(&document, context, trace)
+        self.traced(&mut DocumentTrace::off())
+            .layout(text, fonts, options)
     }
 
     /// Shape, compose, reorder, and physically place a typed document.
@@ -339,27 +365,8 @@ impl LayoutEngine {
         fonts: &FontLibrary,
         options: LayoutOptions,
     ) -> Result<TextLayout, LayoutError> {
-        self.layout_document_inner(
-            document,
-            LayoutContext::new(fonts, options),
-            &mut DocumentTrace::off(),
-        )
-    }
-
-    /// Lay out a typed document, recording why the result came out as it did.
-    ///
-    /// A paragraph that refuses still leaves its reasoning behind: the core's trace is absorbed before the refusal is returned, because that is the case a reader most needs it for.
-    ///
-    /// # Errors
-    ///
-    /// Exactly [`layout_document`](Self::layout_document)'s errors.
-    pub fn layout_document_traced(
-        &mut self,
-        document: &Document,
-        context: LayoutContext<'_>,
-        trace: &mut DocumentTrace,
-    ) -> Result<TextLayout, LayoutError> {
-        self.layout_document_inner(document, context, trace)
+        self.traced(&mut DocumentTrace::off())
+            .layout_document(document, fonts, options)
     }
 
     fn layout_document_inner(

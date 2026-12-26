@@ -47,11 +47,9 @@ fn counted(text: &str, options: &LayoutOptions) -> Result<BTreeMap<String, usize
     let mut trace =
         DocumentTrace::with_categories(Categories::ALL, jlreq_core::trace::Categories::ALL);
     trace.set_max_events(usize::MAX);
-    let layout = engine.layout_traced(
-        text,
-        jlreq::LayoutContext::new(&fonts, options.clone()),
-        &mut trace,
-    )?;
+    let layout = engine
+        .traced(&mut trace)
+        .layout(text, &fonts, options.clone())?;
     ensure!(layout.source() == text);
     ensure!(
         !trace.is_truncated(),

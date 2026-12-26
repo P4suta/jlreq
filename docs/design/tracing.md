@@ -162,7 +162,7 @@ grapheme itemization, and paragraph segmentation all happen above it.
 ```rust
 use jlreq::core::trace::Categories as CoreCategories;
 use jlreq::trace::{Categories, DocumentTrace};
-use jlreq::{FontLibrary, FontSize, LayoutContext, LayoutEngine, LayoutOptions, LineExtent};
+use jlreq::{FontLibrary, FontSize, LayoutEngine, LayoutOptions, LineExtent};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let font_path = std::env::args().nth(1).ok_or("pass a font path")?;
@@ -175,10 +175,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with(Categories::ITEMIZE);
     let mut trace = DocumentTrace::with_categories(asked, CoreCategories::NONE);
     let options = LayoutOptions::new(LineExtent::try_new(200.0)?, FontSize::try_new(16.0)?);
-    let layout = engine.layout_traced(
+    let layout = engine.traced(&mut trace).layout(
         "日本Aب🇪🇨",
-        LayoutContext::new(&fonts, options),
-        &mut trace,
+        &fonts,
+        options,
     )?;
     let _ = layout.lines().len();
     print!("{trace}");

@@ -670,8 +670,8 @@ fn reported() -> Result<Vec<Diagnostic>, LayoutError> {
     let tall = crate::lengths::layout_options(16.0, 16.0)?;
     let layout = jlreq::layout("日本語一二三四五六", &fonts, tall)?;
     for plan in [
-        jlreq::RegionPlan::try_new(1.0)?.build()?,
-        jlreq::RegionPlan::try_new(16.0)?.count(1).build()?,
+        jlreq::RegionPlan::builder(1.0)?.build()?,
+        jlreq::RegionPlan::builder(16.0)?.count(1).build()?,
     ] {
         found.extend_from_slice(layout.flow(&plan)?.diagnostics());
     }

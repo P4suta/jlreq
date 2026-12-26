@@ -169,10 +169,10 @@ fn render(workload: &Workload, fonts: &FontLibrary) -> Result<String, FixtureErr
     let mut trace =
         DocumentTrace::with_categories(Categories::ALL, jlreq::core::trace::Categories::ALL);
     let mut engine = LayoutEngine::new();
-    let layout = engine.layout_document_traced(
+    let layout = engine.traced(&mut trace).layout_document(
         &workload.document,
-        jlreq::LayoutContext::new(fonts, workload.options.clone()),
-        &mut trace,
+        fonts,
+        workload.options.clone(),
     )?;
 
     let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();

@@ -384,7 +384,7 @@ fn region_limits_reach_the_flow_search() {
         .register_font(font_test_data::NOTO_SANS_JP_CFF)
         .unwrap();
     let layout = jlreq::layout("日本", &fonts, layout_options(12.0, 12.0).unwrap()).unwrap();
-    let plan = jlreq::RegionPlan::try_new(12.0).unwrap();
+    let plan = jlreq::RegionPlan::builder(12.0).unwrap();
     let limits = ResourceLimits::DEFAULT.with_max_core_operations(0);
     let bounded = plan.limits(limits).build().unwrap();
     assert_eq!(

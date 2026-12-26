@@ -2,16 +2,15 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Pages and columns: a finished layout cut along the block axis.
+//! Divide a continuous layout into regions along the block axis.
 //!
-//! A `TextLayout` is one continuous run of lines.
-//! A page, a column, a text frame is a bounded piece of the block axis, and cutting one run into several is break selection on the other axis — which `jlreq_core::flow` does exactly the way the inline axis chooses a line ending, as a shortest path over the places a break may fall.
+//! A region is one piece of the block axis, such as a column or a text frame.
+//! [`TextLayout::flow`] searches for the best places to end the regions, as [`jlreq_core::flow`] describes.
+//! [`RegionPlan`] takes physical lengths, and [`Region`] returns them in the unit of [`TextLine`](crate::TextLine).
 //!
-//! What this layer adds over the core's is the unit.
-//! The core works in the caller's own integers; this crate's public boundary is physical `f32` quantized to 26.6, so [`RegionPlan`] takes the numbers a caller has and [`Region`] gives them back in the same shape [`TextLine`](crate::TextLine) reports its own extents in.
-//!
-//! What neither layer does is design a page.
-//! JLReq §2 states how a 基本版面 (kihon-hanmen) is specified and §4 how headings, notes, illustrations and tables are placed on one, and this library answers for neither; every number here is the caller's own measurement, the way every advance already is.
+//! A plan holds the caller's own measurements.
+//! [`LayoutOptions::for_pages`](crate::LayoutOptions::for_pages) composes pages with a character grid, headings, notes, illustrations, and tables instead.
+//! A layout with such pages accepts no region plan.
 
 use core::ops::Range;
 
@@ -26,12 +25,12 @@ pub struct RegionPlan {
 }
 
 impl RegionPlan {
-    /// Begin a plan whose regions each offer `extent` of block axis.
+    /// Start a plan whose regions each offer `extent` along the block axis.
     ///
     /// # Errors
     ///
-    /// `layout.invalid-option` when the extent is not a finite positive value 26.6 fixed point can hold.
-    pub fn try_new(extent: f32) -> Result<RegionPlanBuilder, LayoutError> {
+    /// `layout.invalid-option` when the extent isn't a positive number that 26.6 fixed point can hold.
+    pub fn builder(extent: f32) -> Result<RegionPlanBuilder, LayoutError> {
         Ok(RegionPlanBuilder {
             inner: jlreq_core::RegionPlan::builder(block_extent(
                 positive(extent, OptionKind::LineExtent)?.raw(),
@@ -228,6 +227,7 @@ impl TextLayout {
     ///
     /// # Errors
     ///
+    /// `layout.invalid-option` with [`OptionKind::PageFormat`] when the options of this layout ask for pages.
     /// `compose.transition-limit` when the search would consider more arrangements than the plan's [`ResourceLimits`] permits.
     pub fn flow(&self, plan: &RegionPlan) -> Result<Flow, LayoutError> {
         self.flow_breaking_before(plan, &[])
@@ -246,6 +246,12 @@ impl TextLayout {
         plan: &RegionPlan,
         offsets: &[usize],
     ) -> Result<Flow, LayoutError> {
+        if self.options().page_format().is_some() {
+            return Err(LayoutError::invalid_option(
+                OptionKind::PageFormat,
+                "a region plan divides only a layout without pages",
+            ));
+        }
         let mut run = Vec::with_capacity(self.lines().len());
         let mut previous_start = None;
         for line in self.lines() {

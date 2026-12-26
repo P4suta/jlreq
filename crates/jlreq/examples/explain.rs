@@ -9,9 +9,7 @@ mod arguments;
 use std::error::Error;
 
 use jlreq::trace::{Categories, DocumentTrace, Fact};
-use jlreq::{
-    FontLibrary, FontSize, LayoutContext, LayoutEngine, LayoutOptions, LineExtent, ResourceLimits,
-};
+use jlreq::{FontLibrary, FontSize, LayoutEngine, LayoutOptions, LineExtent, ResourceLimits};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let path = arguments::read()
@@ -25,8 +23,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let options = LayoutOptions::new(LineExtent::try_new(240.0)?, size);
 
     let mut trace = DocumentTrace::new();
-    let context = LayoutContext::new(&fonts, options.clone());
-    let layout = engine.layout_traced(text, context, &mut trace)?;
+    let layout = engine
+        .traced(&mut trace)
+        .layout(text, &fonts, options.clone())?;
     println!(
         "{} line(s), {} event(s)",
         layout.lines().len(),
@@ -36,11 +35,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut faces =
         DocumentTrace::with_categories(Categories::FACES, jlreq::core::trace::Categories::NONE);
-    let face_layout = engine.layout_traced(
-        text,
-        LayoutContext::new(&fonts, options.clone()),
-        &mut faces,
-    )?;
+    let face_layout = engine
+        .traced(&mut faces)
+        .layout(text, &fonts, options.clone())?;
     if face_layout != layout {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
@@ -75,7 +72,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut overfull = DocumentTrace::new();
     let narrow = LayoutOptions::new(LineExtent::try_new(4.0)?, size);
-    let tight = engine.layout_traced("組版", LayoutContext::new(&fonts, narrow), &mut overfull)?;
+    let tight = engine
+        .traced(&mut overfull)
+        .layout("組版", &fonts, narrow)?;
     for diagnostic in tight.diagnostics() {
         println!("{}: {}", diagnostic.code(), diagnostic.message());
     }
@@ -87,7 +86,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut refused = DocumentTrace::new();
     let starved = options.with_limits(ResourceLimits::default().with_max_glyphs(1));
-    match engine.layout_traced("組版", LayoutContext::new(&fonts, starved), &mut refused) {
+    match engine.traced(&mut refused).layout("組版", &fonts, starved) {
         Ok(_) => println!("unexpectedly fit within one glyph"),
         Err(error) => println!(
             "error {code} after {count} recorded decision(s)",

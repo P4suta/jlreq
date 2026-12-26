@@ -43,7 +43,7 @@ fn a_layout_is_cut_into_pages_that_hold_whole_lines() -> Result<(), FixtureError
     let layout = jlreq::layout(&paragraph(12, 6), &fonts, layout_options(96.0, 16.0)?)?;
     ensure_eq!(layout.lines().len(), 12);
 
-    let plan = RegionPlan::try_new(80.0)?.build()?;
+    let plan = RegionPlan::builder(80.0)?.build()?;
     let flowed = layout.flow(&plan)?;
     ensure_eq!(
         flowed
@@ -76,7 +76,7 @@ fn a_widow_is_bought_at_the_page_before_it() -> Result<(), FixtureError> {
     let layout = jlreq::layout(&paragraph(4, 6), &fonts, layout_options(96.0, 16.0)?)?;
     ensure_eq!(layout.lines().len(), 4);
 
-    let natural = layout.flow(&RegionPlan::try_new(48.0)?.build()?)?;
+    let natural = layout.flow(&RegionPlan::builder(48.0)?.build()?)?;
     ensure_eq!(
         natural
             .regions()
@@ -86,7 +86,7 @@ fn a_widow_is_bought_at_the_page_before_it() -> Result<(), FixtureError> {
         [0..3, 3..4]
     );
 
-    let guarded = layout.flow(&RegionPlan::try_new(48.0)?.widow(2).build()?)?;
+    let guarded = layout.flow(&RegionPlan::builder(48.0)?.widow(2).build()?)?;
     ensure_eq!(
         guarded
             .regions()
@@ -111,7 +111,7 @@ fn a_paragraph_moves_whole_rather_than_leaving_its_head_behind() -> Result<(), F
         .ok_or_else(|| FixtureError::Mismatch(String::from("missing fourth line")))?;
     ensure_eq!(fourth.paragraph_index(), 1);
 
-    let natural = layout.flow(&RegionPlan::try_new(64.0)?.build()?)?;
+    let natural = layout.flow(&RegionPlan::builder(64.0)?.build()?)?;
     ensure_eq!(
         natural
             .regions()
@@ -121,7 +121,7 @@ fn a_paragraph_moves_whole_rather_than_leaving_its_head_behind() -> Result<(), F
         [0..4, 4..6]
     );
 
-    let guarded = layout.flow(&RegionPlan::try_new(64.0)?.orphan(2).build()?)?;
+    let guarded = layout.flow(&RegionPlan::builder(64.0)?.orphan(2).build()?)?;
     ensure_eq!(
         guarded
             .regions()
@@ -140,7 +140,7 @@ fn a_line_gap_is_charged_between_lines_and_never_before_the_first() -> Result<()
     let options = layout_options(96.0, 16.0)?.with_line_gap(4.0)?;
     let layout = jlreq::layout(&paragraph(4, 6), &fonts, options)?;
 
-    let flowed = layout.flow(&RegionPlan::try_new(56.0)?.line_gap(4.0)?.build()?)?;
+    let flowed = layout.flow(&RegionPlan::builder(56.0)?.line_gap(4.0)?.build()?)?;
     ensure_eq!(
         flowed
             .regions()
@@ -171,7 +171,7 @@ fn a_caller_states_where_a_region_must_begin() -> Result<(), FixtureError> {
     let layout = jlreq::layout_document(&document, &fonts, layout_options(96.0, 16.0)?)?;
     ensure_eq!(layout.lines().len(), 6);
 
-    let plan = RegionPlan::try_new(96.0)?.build()?;
+    let plan = RegionPlan::builder(96.0)?.build()?;
     ensure_eq!(
         layout.flow(&plan)?.regions().len(),
         1,
@@ -195,7 +195,7 @@ fn what_a_plan_cannot_do_is_reported_rather_than_dropped() -> Result<(), Fixture
     let fonts = fonts()?;
     let layout = jlreq::layout(&paragraph(6, 6), &fonts, layout_options(96.0, 16.0)?)?;
 
-    let capped = layout.flow(&RegionPlan::try_new(32.0)?.count(2).build()?)?;
+    let capped = layout.flow(&RegionPlan::builder(32.0)?.count(2).build()?)?;
     ensure_eq!(capped.regions().len(), 2);
     ensure_eq!(capped.placed(), 0..4);
     let reported = capped
@@ -214,7 +214,7 @@ fn what_a_plan_cannot_do_is_reported_rather_than_dropped() -> Result<(), Fixture
         exhausted.message()
     );
 
-    let tight = layout.flow(&RegionPlan::try_new(8.0)?.build()?)?;
+    let tight = layout.flow(&RegionPlan::builder(8.0)?.build()?)?;
     ensure_eq!(tight.regions().len(), 6);
     ensure_eq!(tight.diagnostics().len(), 6);
     ensure!(
@@ -246,7 +246,7 @@ fn a_leading_region_may_differ_and_a_plan_reads_back() -> Result<(), FixtureErro
     let fonts = fonts()?;
     let layout = jlreq::layout(&paragraph(6, 6), &fonts, layout_options(96.0, 16.0)?)?;
 
-    let stated = RegionPlan::try_new(48.0)?
+    let stated = RegionPlan::builder(48.0)?
         .extents([16.0, 32.0])?
         .line_gap(4.0)?
         .orphan(2)
@@ -267,7 +267,7 @@ fn a_leading_region_may_differ_and_a_plan_reads_back() -> Result<(), FixtureErro
     ensure_eq!(stated.widow(), 3);
     ensure_eq!(stated.count(), Some(7));
 
-    let plan = RegionPlan::try_new(48.0)?
+    let plan = RegionPlan::builder(48.0)?
         .extents([16.0, 32.0])?
         .line_gap(0.0)?
         .orphan(1)
@@ -307,10 +307,10 @@ fn a_leading_region_may_differ_and_a_plan_reads_back() -> Result<(), FixtureErro
 #[test]
 fn an_invalid_plan_is_refused_at_the_boundary_it_arrives_at() -> Result<(), FixtureError> {
     for result in [
-        RegionPlan::try_new(f32::NAN),
-        RegionPlan::try_new(0.0),
-        RegionPlan::try_new(48.0)?.line_gap(-1.0),
-        RegionPlan::try_new(48.0)?.extents([0.0]),
+        RegionPlan::builder(f32::NAN),
+        RegionPlan::builder(0.0),
+        RegionPlan::builder(48.0)?.line_gap(-1.0),
+        RegionPlan::builder(48.0)?.extents([0.0]),
     ] {
         let Err(error) = result else {
             return Err(FixtureError::Mismatch(String::from(
@@ -323,7 +323,7 @@ fn an_invalid_plan_is_refused_at_the_boundary_it_arrives_at() -> Result<(), Fixt
             "a value the public boundary rejects is rejected there"
         );
     }
-    let refused = match RegionPlan::try_new(48.0)?.count(0).build() {
+    let refused = match RegionPlan::builder(48.0)?.count(0).build() {
         Err(error) => error,
         Ok(plan) => {
             return Err(FixtureError::Mismatch(format!(
