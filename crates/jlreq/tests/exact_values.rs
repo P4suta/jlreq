@@ -42,7 +42,12 @@ fn old_calls(source: &str) -> usize {
 
 #[test]
 fn no_source_calls_an_old_accessor() {
-    assert_eq!(old_calls(include_str!("../src/verify.rs")), 0);
+    let sources = [
+        include_str!("../src/engine/result.rs"),
+        include_str!("../src/flow.rs"),
+        include_str!("../src/verify.rs"),
+    ];
+    assert_eq!(sources.map(old_calls), [0; 3]);
 }
 
 #[test]

@@ -270,7 +270,7 @@ impl TextLayout {
             let range = line.range();
             let mut held = jlreq_core::FlowLine::new(
                 range.clone(),
-                line.block_extent_fixed(),
+                line.block_extent_26_6(),
                 line.paragraph_index(),
             )?;
             if previous_start.is_some_and(|previous| {

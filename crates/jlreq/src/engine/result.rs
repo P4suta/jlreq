@@ -1065,10 +1065,8 @@ pub(super) fn next_paragraph_block_offset(
         WritingMode::HorizontalTb => {
             let bottom = lines
                 .iter()
-                .map(|line| {
-                    let (_, y, _, height) = line.bounds().as_26_6();
-                    raw_sum(y, height)
-                })
+                .map(TextLine::bounds)
+                .map(|cell| raw_sum(cell.y_26_6(), cell.height_26_6()))
                 .max()
                 .unwrap_or(current);
             raw_sum(bottom, options.line_gap)
@@ -1076,7 +1074,7 @@ pub(super) fn next_paragraph_block_offset(
         WritingMode::VerticalRl => {
             let left = lines
                 .iter()
-                .map(|line| line.bounds().as_26_6().0)
+                .map(|line| line.bounds().x_26_6())
                 .min()
                 .unwrap_or(current);
             raw_difference(left, options.line_gap)
@@ -1139,8 +1137,7 @@ mod tests {
                     construct: None,
                 },
             );
-            let (_, _, x, y, _, _) = placed.geometry_26_6();
-            assert_eq!((x, y), advances);
+            assert_eq!(placed.exact()[1], advances);
         }
     }
 
@@ -1182,8 +1179,8 @@ mod tests {
             },
         );
         assert_eq!(
-            horizontal.geometry_26_6(),
-            (320_i32, 832_i32, 256_i32, 0_i32, 64_i32, 128_i32)
+            horizontal.exact(),
+            [(320_i32, 832_i32), (256_i32, 0_i32), (64_i32, 128_i32)]
         );
         let vertical = place_raw_glyph(
             &raw,
@@ -1200,8 +1197,8 @@ mod tests {
             },
         );
         assert_eq!(
-            vertical.geometry_26_6(),
-            (640_i32, 320_i32, 0_i32, 384_i32, 64_i32, 128_i32)
+            vertical.exact(),
+            [(640_i32, 320_i32), (0_i32, 384_i32), (64_i32, 128_i32)]
         );
         let tate_chu_yoko = place_raw_glyph(
             &raw,
@@ -1219,8 +1216,8 @@ mod tests {
         );
 
         assert_eq!(
-            tate_chu_yoko.geometry_26_6(),
-            (640_i32, 320_i32, 256_i32, 0_i32, 64_i32, 128_i32)
+            tate_chu_yoko.exact(),
+            [(640_i32, 320_i32), (256_i32, 0_i32), (64_i32, 128_i32)]
         );
     }
 

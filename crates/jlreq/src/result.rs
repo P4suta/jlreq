@@ -647,6 +647,18 @@ impl GlyphPlacement {
     }
 }
 
+#[cfg(test)]
+impl GlyphPlacement {
+    /// The exact origin, advance, and offset as one value, for a comparison.
+    pub(crate) const fn exact(&self) -> [(i32, i32); 3] {
+        [
+            (self.x, self.y),
+            (self.advance_x, self.advance_y),
+            (self.offset_x, self.offset_y),
+        ]
+    }
+}
+
 /// Severity of a recoverable layout diagnostic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
