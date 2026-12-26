@@ -692,19 +692,19 @@ impl Trim {
         self.range.clone()
     }
 
-    /// How much was taken, in signed 26.6 fixed point — the same units every other `_26_6` accessor reports, because it is added back to a cell measured in them.
+    /// How much was taken out of the advance.
     #[must_use]
-    pub const fn amount(&self) -> i32 {
-        self.amount
+    pub fn amount(&self) -> f32 {
+        to_f32(self.amount)
     }
 
     /// The same amount as an `f32`, for arithmetic a renderer does in its own space.
     #[must_use]
     pub fn amount_f32(&self) -> f32 {
-        to_f32(self.amount)
+        self.amount()
     }
 
-    /// Exact amount in 26.6 fixed point, for a comparison with a cell of the line.
+    /// Exact form of [`Self::amount`], for adding it back to a cell of the line.
     #[must_use]
     pub const fn amount_26_6(&self) -> i32 {
         self.amount

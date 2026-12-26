@@ -59,6 +59,14 @@ fn a_placement_has_one_name_for_each_value() {
 }
 
 #[test]
+fn a_trim_answers_its_amount_as_a_float() {
+    let (layout, _) = divided_line().expect("the text fits the extent");
+    let amount = layout.lines()[0].trims()[0].amount();
+    let amount: &dyn std::any::Any = &amount;
+    assert!(amount.is::<f32>());
+}
+
+#[test]
 fn an_exact_value_is_its_f32_form_times_64() {
     let (layout, flow) = divided_line().expect("the text fits the extent");
     let region = &flow.regions()[0];
