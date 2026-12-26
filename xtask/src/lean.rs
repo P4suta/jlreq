@@ -4159,7 +4159,9 @@ mod tests {
             "edge.state.booked.is_some() && work.plan.has_table(&range)",
             "edge.state.booked.is_none() && work.plan.has_table(&range)",
         ),
-        ("result.relative.extend(step.pictures);", ""),
+        ("page.relative.push(Registered { index, item });", ""),
+        ("step.move_objects_to(&mut result);", ""),
+        ("result.illustrations.push(Registered { index, item });", ""),
         (
             "failed_table: Option<(usize, usize, usize)>,",
             "failed_table: Option<(usize, usize, u32)>,",
@@ -4203,7 +4205,10 @@ mod tests {
             "tables.after.ordinal != edge.step.at.ordinal",
             "tables.after.ordinal == edge.step.at.ordinal",
         ),
-        ("result.tables.extend(step.tables);", "drop(step.tables);"),
+        (
+            "page.tables.push(Registered { index, item });",
+            "drop(item);",
+        ),
         ("edge.state.at = tables.after;", "edge.state.at = occupied;"),
         (
             "edge.state.remaining = tables.remaining;",
@@ -4380,7 +4385,8 @@ mod tests {
         let list = entries(tree.text(super::CATALOGUE).expect("catalogue"), &mut errors);
         let file = "crates/jlreq-core/src/pipeline/composition/pagination.rs";
         assert!(errors.is_empty(), "{errors:?}");
-        super::search::check(&tree, &list).expect("production search");
+        let accepted = super::search::check(&tree, &list).map_err(|error| error.to_string());
+        assert_eq!(accepted, Ok(()), "production search");
         let original = tree.text(file).expect("paginated search").to_owned();
         for &(before, after) in SEQUENCE_REWRITES {
             assert_eq!(original.matches(before).count(), 1, "{before}");
