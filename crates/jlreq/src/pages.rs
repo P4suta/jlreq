@@ -41,7 +41,12 @@ impl PageFormat {
         columns: i32,
     ) -> Result<Self, LayoutError> {
         let em = font_size.0;
-        let grid = jlreq_core::PageGrid::new(em.raw(), characters, lines, columns)?;
+        let counts = jlreq_core::GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        };
+        let grid = jlreq_core::PageGrid::new(em.raw(), counts)?;
         let measure = Positive26_6::from_raw(raw_inline_extent(grid.line_extent()))
             .ok_or_else(invalid_page)?;
         Self {

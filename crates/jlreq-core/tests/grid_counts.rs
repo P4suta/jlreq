@@ -3,13 +3,27 @@
 
 //! The counts of a page grid keep their names.
 
-/// The crate root and the region module both list the type of the counts.
+use jlreq_core::PageGrid;
+
+/// The number of arguments that a function takes.
+trait Arguments<Signature> {
+    const COUNT: usize;
+}
+
+impl<F: Fn(A, B) -> R, A, B, R> Arguments<fn(A, B) -> R> for F {
+    const COUNT: usize = 2;
+}
+
+impl<F: Fn(A, B, C, D) -> R, A, B, C, D, R> Arguments<fn(A, B, C, D) -> R> for F {
+    const COUNT: usize = 4;
+}
+
+const fn arguments<Signature, F: Arguments<Signature>>(_: &F) -> usize {
+    F::COUNT
+}
+
+/// A grid takes its character size and one set of named counts.
 #[test]
-fn the_crate_exports_the_counts_of_a_grid() {
-    let exports = [
-        include_str!("../src/lib.rs"),
-        include_str!("../src/region.rs"),
-    ]
-    .map(|source| source.matches("GridCounts").count());
-    assert_eq!(exports, [1, 1]);
+fn a_grid_takes_a_size_and_its_counts() {
+    assert_eq!(arguments(&PageGrid::new), 2);
 }

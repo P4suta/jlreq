@@ -207,12 +207,17 @@ impl PageGrid {
         self.line_extent.whole_cells(cell)
     }
 
-    /// Build a solid grid from a square character size and the three counts of JLReq §2.4.1.
+    /// Build a solid grid from a square character size and the counts of JLReq §2.4.1.
     ///
     /// # Errors
     ///
     /// Returns [`InputErrorCode::InvalidSize`] for nonpositive inputs or an extent beyond i32.
-    pub fn new(em: i32, characters: i32, lines: i32, columns: i32) -> Result<Self, InputError> {
+    pub fn new(em: i32, counts: GridCounts) -> Result<Self, InputError> {
+        let GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        } = counts;
         let cell = Size::square(em)?;
         let line_extent = cell
             .inline()
@@ -248,7 +253,12 @@ impl PageGrid {
         lines: i32,
         columns: i32,
     ) -> Result<Self, InputError> {
-        Self::new(em, characters, lines, columns)
+        let counts = GridCounts {
+            characters_per_line: characters,
+            lines_per_column: lines,
+            columns,
+        };
+        Self::new(em, counts)
     }
 
     /// Replace the gaps on the grid using the formulas in JLReq §2.4.2.
