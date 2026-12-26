@@ -185,6 +185,18 @@ impl Region {
     pub const fn offered_fixed(&self) -> jlreq_core::BlockExtent {
         self.offered
     }
+
+    /// Exact form of [`Self::block_extent`].
+    #[must_use]
+    pub const fn block_extent_26_6(&self) -> jlreq_core::BlockExtent {
+        self.block_extent
+    }
+
+    /// Exact form of [`Self::offered`].
+    #[must_use]
+    pub const fn offered_26_6(&self) -> jlreq_core::BlockExtent {
+        self.offered
+    }
 }
 
 /// A layout cut into regions.

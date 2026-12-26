@@ -34,8 +34,10 @@ fn assert_exact(values: &[(i32, f32)]) {
 
 #[test]
 fn an_exact_value_is_its_f32_form_times_64() {
-    let (layout, _flow) = divided_line().expect("the text fits the extent");
+    let (layout, flow) = divided_line().expect("the text fits the extent");
+    let region = &flow.regions()[0];
     let line = &layout.lines()[0];
+    let trim = &line.trims()[0];
     let bounds = line.bounds();
     assert_exact(&[
         (bounds.x_26_6(), bounds.x()),
@@ -44,6 +46,9 @@ fn an_exact_value_is_its_f32_form_times_64() {
         (bounds.height_26_6(), bounds.height()),
         (line.inline_extent_26_6().units(), line.inline_extent()),
         (line.block_extent_26_6().units(), line.block_extent()),
+        (trim.amount_26_6(), trim.amount_f32()),
+        (region.block_extent_26_6().units(), region.block_extent()),
+        (region.offered_26_6().units(), region.offered()),
     ]);
     for glyph in line.glyphs() {
         assert_exact(&[

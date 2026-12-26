@@ -72,6 +72,46 @@ impl Point {
     }
 }
 
+/// Physical distance along both axes in deterministic 26.6 fixed point.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Displacement {
+    x: Fixed26_6,
+    y: Fixed26_6,
+}
+
+impl Displacement {
+    const fn from_fixed(x: i32, y: i32) -> Self {
+        Self {
+            x: Fixed26_6::from_raw(x),
+            y: Fixed26_6::from_raw(y),
+        }
+    }
+
+    /// Horizontal component.
+    #[must_use]
+    pub fn x(self) -> f32 {
+        self.x.to_f32()
+    }
+
+    /// Vertical component.
+    #[must_use]
+    pub fn y(self) -> f32 {
+        self.y.to_f32()
+    }
+
+    /// Exact horizontal component in 26.6 fixed point.
+    #[must_use]
+    pub const fn x_26_6(self) -> i32 {
+        self.x.raw()
+    }
+
+    /// Exact vertical component in 26.6 fixed point.
+    #[must_use]
+    pub const fn y_26_6(self) -> i32 {
+        self.y.raw()
+    }
+}
+
 /// Axis-aligned physical rectangle in deterministic 26.6 fixed point.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Rect {
@@ -427,6 +467,18 @@ impl GlyphPlacement {
         )
     }
 
+    /// Shaped advance, from the origin of this glyph to the next one.
+    #[must_use]
+    pub const fn advance(&self) -> Displacement {
+        Displacement::from_fixed(self.advance_x, self.advance_y)
+    }
+
+    /// Offset of the shaper, from [`Self::origin`] to [`Self::draw_origin`].
+    #[must_use]
+    pub const fn offset(&self) -> Displacement {
+        Displacement::from_fixed(self.offset_x, self.offset_y)
+    }
+
     /// Physical horizontal origin.
     #[must_use]
     pub fn x(&self) -> f32 {
@@ -688,6 +740,12 @@ impl Trim {
     #[must_use]
     pub fn amount_f32(&self) -> f32 {
         to_f32(self.amount)
+    }
+
+    /// Exact amount in 26.6 fixed point, for a comparison with a cell of the line.
+    #[must_use]
+    pub const fn amount_26_6(&self) -> i32 {
+        self.amount
     }
 
     /// Which side of that character's advance the space stood on.
