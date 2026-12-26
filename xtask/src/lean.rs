@@ -2448,13 +2448,13 @@ mod tests {
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
-            "wrapped.get(index)?",
-            "relative.get(index)?",
+            "wrapped.get(image.index)?",
+            "relative.get(image.index)?",
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
-            "relative.get(index)?",
-            "wrapped.get(index)?",
+            "relative.get(image.index)?",
+            "wrapped.get(image.index)?",
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
@@ -2473,8 +2473,8 @@ mod tests {
         ),
         (
             "crates/jlreq/src/document/illustrations.rs",
-            "mode, Some(kind)",
-            "mode, None",
+            "Some(image.item.rule)",
+            "None",
         ),
         (
             "crates/jlreq/src/engine/layout.rs",
@@ -2913,12 +2913,12 @@ mod tests {
         ),
         (
             "crates/jlreq-conformance/src/footnotes.rs",
-            "while let Some((_, part)) = parts.next()",
-            "if let Some((_, part)) = parts.next()",
+            "while let Some(entry) = parts.next()",
+            "if let Some(entry) = parts.next()",
         ),
         (
             "crates/jlreq-conformance/src/footnotes.rs",
-            "let next = parts.peek().map(|(_, later)| later.position());",
+            "let next = parts.peek().map(|later| later.item.position());",
             "let next = None;",
         ),
         (
@@ -3894,6 +3894,15 @@ mod tests {
     #[test]
     fn page_grid_rejects_early_or_skipped_boundaries() {
         grid_rejects(BOUNDARY_REWRITES);
+        let notes = "crates/jlreq/src/engine/layout/footnotes.rs";
+        grid_rejects(&[
+            (notes, ".get_mut(note.index)", ".get_mut(0)"),
+            (
+                notes,
+                "Source::Margin(note.index, rule)",
+                "Source::Margin(0, rule)",
+            ),
+        ]);
     }
 
     #[test]
