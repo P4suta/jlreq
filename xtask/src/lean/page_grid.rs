@@ -610,7 +610,10 @@ const AREA_OPTIONS: &str = r#"impl LayoutOptions {
 }"#;
 
 const AREA_FORMAT: &str = r"use super::PageFormat;
-use crate::units::{Positive26_6, block_extent, inline_extent, non_negative, raw_inline_extent};
+use crate::units::{
+    Positive26_6, block_extent, inline_extent, non_negative, raw_block_extent, raw_inline_extent,
+    to_f32,
+};
 use crate::{FontSize, LayoutError, OptionKind, ParallelNoteEdge, WritingMode};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -636,14 +639,37 @@ impl ParallelNoteArea {
         Some(Self { font_size, core })
     }
 
-    pub fn with_gaps(self, line: f32, between: Option<f32>) -> Result<Self, LayoutError> {
-        let gap = |n| non_negative(n, OptionKind::LineGap).map(block_extent);
+    pub fn with_line_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        let units = non_negative(gap, OptionKind::LineGap)?;
         Ok(Self {
-            core: self
-                .core
-                .with_gaps(gap(line)?, between.map(gap).transpose()?)?,
+            core: self.core.with_line_gap(block_extent(units))?,
             ..self
         })
+    }
+
+    pub fn with_note_gap(self, gap: f32) -> Result<Self, LayoutError> {
+        let units = non_negative(gap, OptionKind::LineGap)?;
+        Ok(Self {
+            core: self.core.with_note_gap(block_extent(units))?,
+            ..self
+        })
+    }
+
+    #[must_use]
+    pub fn line_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.core.line_gap()))
+    }
+
+    #[must_use]
+    pub fn note_gap(self) -> f32 {
+        to_f32(raw_block_extent(self.core.note_gap()))
+    }
+
+    #[must_use]
+    pub fn clearance(self) -> Option<f32> {
+        self.core
+            .clearance()
+            .map(|gap| to_f32(raw_inline_extent(gap)))
     }
 
     pub fn with_clearance(self, distance: f32) -> Result<Self, LayoutError> {
@@ -758,7 +784,9 @@ pub(super) fn read(fields: &Fields<'_, Key>, grid: PageFormat) -> Result<PageFor
             .transpose()
     };
     let line = spacing(Key::ParallelLineGap)?.unwrap_or_else(|| area.line_gap());
-    area = area.with_gaps(line, spacing(Key::ParallelNoteGap)?)?;
+    area = area
+        .with_line_gap(line)?
+        .with_note_gap(spacing(Key::ParallelNoteGap)?.unwrap_or(line))?;
     if let Some(gap) = fields.get(Key::ParallelClearance) {
         area = area.with_clearance(inline_extent(non_negative_units(
             gap,
@@ -1215,20 +1243,20 @@ impl ParallelNoteArea {
         })
     }
 
-    pub fn with_gaps(
-        self,
-        line_gap: BlockExtent,
-        note_gap: Option<BlockExtent>,
-    ) -> Result<Self, InputError> {
-        let note_gap = note_gap.unwrap_or(line_gap);
-        if line_gap.is_negative() || note_gap.is_negative() {
+    pub const fn with_line_gap(mut self, gap: BlockExtent) -> Result<Self, InputError> {
+        if gap.is_negative() {
             return Err(invalid_area());
         }
-        Ok(Self {
-            line_gap,
-            note_gap,
-            ..self
-        })
+        self.line_gap = gap;
+        Ok(self)
+    }
+
+    pub const fn with_note_gap(mut self, gap: BlockExtent) -> Result<Self, InputError> {
+        if gap.is_negative() {
+            return Err(invalid_area());
+        }
+        self.note_gap = gap;
+        Ok(self)
     }
 
     pub const fn with_clearance(mut self, clearance: InlineExtent) -> Result<Self, InputError> {

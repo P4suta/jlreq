@@ -11120,24 +11120,38 @@ mod tests {
 
     #[test]
     fn page_inputs_keep_the_name_of_each_count_and_gap() {
-        let bindings = include_str!("lean/page_grid.rs");
-        assert!(!bindings.contains(".with_minima("));
-        assert!(!bindings.contains("fn with_minima("));
-        assert!(!bindings.contains(".with_line_minima("));
-        assert!(bindings.contains("(OptionField::OrphanLines, format.orphan())"));
-        assert!(bindings.contains("(OptionField::WidowLines, format.widow())"));
-        let root = workspace_root().expect("workspace");
-        let tree = Tree::load(&root).expect("tracked sources");
-        let layout = tree.text("crates/jlreq/src/engine/layout.rs").unwrap();
-        let replay = tree.text("crates/jlreq/src/replay.rs").unwrap();
-        let notes = tree.text("crates/jlreq/src/replay/parallel.rs").unwrap();
-        assert!(layout.contains(".with_orphan(format.orphan().get())"));
-        assert!(layout.contains(".with_widow(format.widow().get())"));
-        assert!(replay.contains(".with_orphan(minimum(OptionField::OrphanLines)?)"));
-        assert!(replay.contains(".with_widow(minimum(OptionField::WidowLines)?)"));
-        assert!(replay.contains("(OptionField::OrphanLines, format.orphan())"));
-        assert!(replay.contains("(OptionField::WidowLines, format.widow())"));
-        assert!(notes.contains(".with_note_gap(spacing(Key::ParallelNoteGap)?.unwrap_or(line))"));
+        let layout = "crates/jlreq/src/engine/layout.rs";
+        let replay = "crates/jlreq/src/replay.rs";
+        let notes = "crates/jlreq/src/replay/parallel.rs";
+        grid_rejects(&[
+            (
+                layout,
+                "with_orphan(format.orphan()",
+                "with_orphan(format.widow()",
+            ),
+            (
+                layout,
+                "with_widow(format.widow()",
+                "with_widow(format.orphan()",
+            ),
+            (
+                replay,
+                "OrphanLines, format.orphan()",
+                "OrphanLines, format.widow()",
+            ),
+            (
+                replay,
+                "WidowLines, format.widow()",
+                "WidowLines, format.orphan()",
+            ),
+            (replay, "with_orphan(minimum", "with_widow(minimum"),
+            (replay, "with_widow(minimum", "with_orphan(minimum"),
+            (
+                notes,
+                "ParallelNoteGap)?.unwrap_or(line)",
+                "ParallelNoteGap)?.unwrap_or_default()",
+            ),
+        ]);
     }
 
     #[test]
