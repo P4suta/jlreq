@@ -88,6 +88,32 @@ impl ParallelNoteArea {
         })
     }
 
+    /// Set the space between lines within each note.
+    ///
+    /// # Errors
+    ///
+    /// Returns an input error for a negative gap.
+    pub const fn with_line_gap(mut self, gap: BlockExtent) -> Result<Self, InputError> {
+        if gap.is_negative() {
+            return Err(invalid_area());
+        }
+        self.line_gap = gap;
+        Ok(self)
+    }
+
+    /// Set the space between consecutive notes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an input error for a negative gap.
+    pub const fn with_note_gap(mut self, gap: BlockExtent) -> Result<Self, InputError> {
+        if gap.is_negative() {
+            return Err(invalid_area());
+        }
+        self.note_gap = gap;
+        Ok(self)
+    }
+
     /// Replace the line gap and optionally the space between consecutive notes.
     ///
     /// # Errors
@@ -98,15 +124,8 @@ impl ParallelNoteArea {
         line_gap: BlockExtent,
         note_gap: Option<BlockExtent>,
     ) -> Result<Self, InputError> {
-        let note_gap = note_gap.unwrap_or(line_gap);
-        if line_gap.is_negative() || note_gap.is_negative() {
-            return Err(invalid_area());
-        }
-        Ok(Self {
-            line_gap,
-            note_gap,
-            ..self
-        })
+        self.with_line_gap(line_gap)?
+            .with_note_gap(note_gap.unwrap_or(line_gap))
     }
 
     /// Replace the default clearance of two body ems.
