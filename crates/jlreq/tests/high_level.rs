@@ -361,19 +361,19 @@ fn resolved_size_variations_and_draw_cells_match_shaping_runs() -> Result<(), Bo
     for glyph in glyphs {
         ensure_eq!(glyph.font_id(), &id);
         ensure_eq!(glyph.font_size().to_bits(), 20.0_f32.to_bits());
-        ensure_eq!(glyph.font_size_fixed().units(), 20 * 64);
+        ensure_eq!(glyph.font_size_26_6().units(), 20 * 64);
         ensure_eq!(glyph.variations(), [span_value]);
         ensure_eq!(glyph.variations().as_ptr(), shared_axes);
         ensure_eq!(
             glyph.draw_origin().x_26_6(),
-            glyph.origin().x_26_6() + glyph.geometry_26_6().4
+            glyph.origin().x_26_6() + glyph.offset().x_26_6()
         );
         ensure_eq!(
             glyph.draw_origin().y_26_6(),
-            glyph.origin().y_26_6() + glyph.geometry_26_6().5
+            glyph.origin().y_26_6() + glyph.offset().y_26_6()
         );
-        let (_, _, width, height) = glyph.cell_bounds().as_26_6();
-        ensure!(width > 0 && height > 0);
+        let cell = glyph.cell_bounds();
+        ensure!(cell.width_26_6() > 0 && cell.height_26_6() > 0);
     }
     let resource = layout
         .font(&id)
@@ -422,12 +422,12 @@ fn paragraph_progress_uses_actual_line_cells_and_applies_gap_once() -> Result<()
                 .with_line_gap(3.0)?,
         )?;
         ensure_eq!(layout.lines().len(), 2);
-        let first = layout.lines()[0].bounds().as_26_6();
-        let second = layout.lines()[1].bounds().as_26_6();
+        let first = layout.lines()[0].bounds();
+        let second = layout.lines()[1].bounds();
         if mode == WritingMode::HorizontalTb {
-            ensure!(second.1 >= first.1 + first.3 + gap);
+            ensure!(second.y_26_6() >= first.y_26_6() + first.height_26_6() + gap);
         } else {
-            ensure!(second.0 + second.2 <= first.0 - gap);
+            ensure!(second.x_26_6() + second.width_26_6() <= first.x_26_6() - gap);
         }
     }
     Ok(())
@@ -1042,11 +1042,8 @@ fn visual_caret_motion_walks_lines_and_crosses_them() -> Result<(), Box<dyn Erro
     let text = "AB CD EF";
     let layout = jlreq::layout(text, &fonts, layout_options(60.0, 16.0)?)?;
     ensure!(layout.lines().len() > 1);
-    let caret_x = |offset: usize, affinity: Affinity| {
-        layout
-            .caret_rect(offset, affinity)
-            .map(|rect| rect.as_26_6().0)
-    };
+    let caret_x =
+        |offset: usize, affinity: Affinity| layout.caret_rect(offset, affinity).map(Rect::x_26_6);
 
     let mut offset = 0;
     let mut affinity = Affinity::Upstream;
@@ -1101,16 +1098,16 @@ fn visual_caret_motion_walks_lines_and_crosses_them() -> Result<(), Box<dyn Erro
     ensure_eq!(filled.len(), 2);
     let exact_first_width: i32 = exact
         .iter()
-        .filter(|rect| rect.as_26_6().1 == filled[0].as_26_6().1)
-        .map(|rect| rect.as_26_6().2)
+        .filter(|rect| rect.y_26_6() == filled[0].y_26_6())
+        .map(|rect| rect.width_26_6())
         .sum();
-    ensure!(filled[0].as_26_6().2 >= exact_first_width);
+    ensure!(filled[0].width_26_6() >= exact_first_width);
     let line_trailing = {
-        let bounds = layout.lines()[0].bounds().as_26_6();
-        bounds.0 + bounds.2
+        let bounds = layout.lines()[0].bounds();
+        bounds.x_26_6() + bounds.width_26_6()
     };
     ensure_eq!(
-        filled[0].as_26_6().0 + filled[0].as_26_6().2,
+        filled[0].x_26_6() + filled[0].width_26_6(),
         line_trailing,
         "the first selected line fills to its trailing edge"
     );
@@ -1203,7 +1200,7 @@ fn paragraph_styles_override_measure_alignment_and_indent() -> Result<(), Box<dy
         layout
             .glyphs()
             .find(|glyph| glyph.source_range().start == offset)
-            .map(|glyph| glyph.geometry_26_6().0)
+            .map(|glyph| glyph.origin().x_26_6())
     };
     ensure_eq!(first_glyph_x(&indented, 0), first_glyph_x(&plain, 0));
     let plain_second = first_glyph_x(&plain, 8).ok_or("second paragraph glyph")?;
@@ -1277,7 +1274,7 @@ fn paragraph_styles_override_tab_stops() -> Result<(), Box<dyn Error>> {
         .glyphs()
         .find(|glyph| glyph.source_range().start == 2)
         .ok_or("glyph after tab")?;
-    ensure_eq!(after_tab.geometry_26_6().0, 32 * 64);
+    ensure_eq!(after_tab.origin().x_26_6(), 32 * 64);
     ensure_eq!(stop.position().to_bits(), 32.0_f32.to_bits());
     ensure_eq!(stop.alignment(), jlreq::TabAlignment::Start);
 
@@ -1393,7 +1390,7 @@ fn blank_paragraphs_keep_alignment_and_indent() -> Result<(), Box<dyn Error>> {
             .caret_rect(empty.range().start, Affinity::Downstream)
             .ok_or("the blank paragraph holds a caret")?;
         ensure_eq!(
-            caret.as_26_6().0,
+            caret.x_26_6(),
             empty.origin().x_26_6(),
             "the caret follows the empty line's own origin"
         );
@@ -1426,9 +1423,9 @@ fn script_positions_place_annotations_on_opposite_block_sides() -> Result<(), Bo
         let mut annotation: Option<i32> = None;
         for glyph in layout.glyphs() {
             let value = if vertical {
-                glyph.geometry_26_6().0
+                glyph.origin().x_26_6()
             } else {
-                glyph.geometry_26_6().1
+                glyph.origin().y_26_6()
             };
             if glyph.annotation().is_some() {
                 annotation = Some(annotation.map_or(value, |kept| kept.max(value)));
@@ -2115,17 +2112,17 @@ fn renderer_geometry_accessors_are_complete() -> Result<(), Box<dyn Error>> {
     ensure!(layout.glyphs().any(|glyph| glyph.annotation().is_some()));
     for glyph in layout.glyphs() {
         ensure!(layout.source().get(glyph.source_range()).is_some());
-        let (x, y, ax, ay, dx, dy) = glyph.geometry_26_6();
-        ensure_eq!(glyph.draw_origin().x_26_6(), x + dx);
-        ensure_eq!(glyph.draw_origin().y_26_6(), y + dy);
+        let (at, step, shift) = (glyph.origin(), glyph.advance(), glyph.offset());
+        ensure_eq!(glyph.draw_origin().x_26_6(), at.x_26_6() + shift.x_26_6());
+        ensure_eq!(glyph.draw_origin().y_26_6(), at.y_26_6() + shift.y_26_6());
         for (raw, value) in [
-            (x, glyph.x()),
-            (y, glyph.y()),
-            (ax, glyph.advance_x()),
-            (ay, glyph.advance_y()),
-            (dx, glyph.offset_x()),
-            (dy, glyph.offset_y()),
-            (glyph.font_size_fixed().units(), glyph.font_size()),
+            (at.x_26_6(), at.x()),
+            (at.y_26_6(), at.y()),
+            (step.x_26_6(), step.x()),
+            (step.y_26_6(), step.y()),
+            (shift.x_26_6(), shift.x()),
+            (shift.y_26_6(), shift.y()),
+            (glyph.font_size_26_6().units(), glyph.font_size()),
         ] {
             check_fixed(raw, value)?;
         }
@@ -2187,12 +2184,11 @@ fn editing_accessors_refuse_invalid_coordinates() -> Result<(), Box<dyn Error>> 
     ensure_eq!(layout.selection_rects(0..0), []);
     ensure_eq!(layout.selection_rects(0..layout.source().len() + 1), []);
     for rect in layout.selection_rects(0..layout.source().len()) {
-        let (x, y, width, height) = rect.as_26_6();
         for (raw, value) in [
-            (x, rect.x()),
-            (y, rect.y()),
-            (width, rect.width()),
-            (height, rect.height()),
+            (rect.x_26_6(), rect.x()),
+            (rect.y_26_6(), rect.y()),
+            (rect.width_26_6(), rect.width()),
+            (rect.height_26_6(), rect.height()),
         ] {
             check_fixed(raw, value)?;
         }
@@ -2227,7 +2223,7 @@ fn a_span_can_be_narrowed_or_flattened() -> Result<(), Box<dyn Error>> {
     let plain = jlreq::layout("日本語組版", &fonts, options.clone())?;
     let widths: Vec<i32> = plain
         .glyphs()
-        .map(|glyph| glyph.cell_bounds().as_26_6().2)
+        .map(|glyph| glyph.cell_bounds().width_26_6())
         .collect();
 
     let mut narrow = DocumentBuilder::new("日本語組版");
@@ -2237,11 +2233,19 @@ fn a_span_can_be_narrowed_or_flattened() -> Result<(), Box<dyn Error>> {
     )?;
     let narrow = jlreq::layout_document(&narrow.build()?, &fonts, options.clone())?;
     for (glyph, plain_width) in narrow.glyphs().zip(widths.iter()) {
-        let (_, _, width, height) = glyph.cell_bounds().as_26_6();
-        ensure_eq!(width, plain_width / 2, "the cell narrows with the em");
-        ensure_eq!(height, 16 * 64, "and keeps the height it was declared at");
-        ensure_eq!(glyph.font_size_fixed().units(), 16 * 64);
-        ensure_eq!(glyph.inline_size_fixed().units(), 16 * 64 / 2);
+        let cell = glyph.cell_bounds();
+        ensure_eq!(
+            cell.width_26_6(),
+            plain_width / 2,
+            "the cell narrows with the em"
+        );
+        ensure_eq!(
+            cell.height_26_6(),
+            16 * 64,
+            "and keeps the height it was declared at"
+        );
+        ensure_eq!(glyph.font_size_26_6().units(), 16 * 64);
+        ensure_eq!(glyph.inline_size_26_6().units(), 16 * 64 / 2);
     }
 
     let mut flat = DocumentBuilder::new("日本語組版");
@@ -2251,11 +2255,11 @@ fn a_span_can_be_narrowed_or_flattened() -> Result<(), Box<dyn Error>> {
     )?;
     let flat = jlreq::layout_document(&flat.build()?, &fonts, options)?;
     for (glyph, plain_width) in flat.glyphs().zip(widths.iter()) {
-        let (_, _, width, height) = glyph.cell_bounds().as_26_6();
-        ensure_eq!(width, *plain_width, "the cell keeps its width");
-        ensure_eq!(height, 16 * 64 / 2, "and is half as tall");
-        ensure_eq!(glyph.font_size_fixed().units(), 16 * 64 / 2);
-        ensure_eq!(glyph.inline_size_fixed().units(), 16 * 64);
+        let cell = glyph.cell_bounds();
+        ensure_eq!(cell.width_26_6(), *plain_width, "the cell keeps its width");
+        ensure_eq!(cell.height_26_6(), 16 * 64 / 2, "and is half as tall");
+        ensure_eq!(glyph.font_size_26_6().units(), 16 * 64 / 2);
+        ensure_eq!(glyph.inline_size_26_6().units(), 16 * 64);
     }
 
     ensure!(jlreq::verify::inspect(&flat).is_sound());
