@@ -51,7 +51,7 @@ fn with_picture(at: PagePosition) -> Path {
 fn equal_breaks_keep_the_earlier_illustration_in_both_orders() {
     for mode in WritingMode::ALL {
         for columns in [1_i32, 2_i32] {
-            let grid = PageGrid::new(8, 4, 6, columns).expect("page");
+            let grid = PageGrid::of_cells(8, 4, 6, columns).expect("page");
             let at = |index| grid.position(mode, index, 3).expect("illustration");
             for pair in [[1, 0], [0, 1]] {
                 let mut paths = Vec::new();
