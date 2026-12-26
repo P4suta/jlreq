@@ -26,7 +26,7 @@ for glyph in layout.glyphs() {
             font.face_index(),
             glyph.glyph_id(),
             glyph.draw_origin(),
-            glyph.font_size_fixed().units(),
+            glyph.font_size_26_6().units(),
             glyph.variations(),
             font.synthesis(),
             glyph.transform(),
@@ -156,7 +156,9 @@ The reader also accepts continuous layouts in `jlreq.replay/1`.
 - positioned, stable-code diagnostics.
 
 A glyph exposes font ID, glyph ID, source byte range, optional annotation attribution,
-draw origin, advances, offsets, resolved size and variation axes, cell bounds, 26.6 geometry, transform, and bidi level.
+origin, draw origin, advance, offset, resolved size and variation axes, cell bounds, transform, and bidi level.
+Each length answers twice: the plain name returns an `f32`, and the same name with the suffix `_26_6` returns the exact fixed-point value.
+Compare exact values when a test compares two layouts, and use the `f32` values for drawing.
 A line exposes source range, physical origin and extents, writing mode, cell bounds, and its visual glyph slice.
 The layout itself reports its `writing_mode()` (defined even when there are no lines) and retains the exact `options()` it was produced with, so an editor can re-lay content out without keeping its own copy.
 `TextLayout::font` is the required ID lookup because retained font identifiers may be sparse.

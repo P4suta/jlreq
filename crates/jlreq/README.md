@@ -50,7 +50,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 font.face_index(),
                 glyph.glyph_id(),
                 glyph.draw_origin(),
-                glyph.font_size_fixed().units(),
+                glyph.font_size_26_6().units(),
                 glyph.variations(),
                 font.synthesis(),
                 glyph.transform(),
@@ -197,7 +197,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let hit = layout.hit_test(Point::try_new(24.0, 12.0)?);
     if let Some(caret) = layout.caret_rect(hit.byte_offset(), hit.affinity()) {
-        let _physical_caret = caret.as_26_6();
+        let _physical_caret = (caret.x(), caret.y(), caret.width(), caret.height());
     }
     let _word = layout.word_range_at(hit.byte_offset());
     let _next = layout.next_visual_caret(hit.byte_offset(), hit.affinity());

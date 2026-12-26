@@ -70,7 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 font.face_index(),
                 glyph.glyph_id(),
                 glyph.draw_origin(),
-                glyph.font_size_fixed().units(),
+                glyph.font_size_26_6().units(),
                 glyph.variations(),
                 font.synthesis(),
                 glyph.transform(),
