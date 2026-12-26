@@ -11,8 +11,8 @@ use grid_support::GridOfCells;
 
 use jlreq_core::{
     Alignment, Break, Cluster, ClusterRole, Composer, CompositionLimits, CompositionResource,
-    Construct, CoordinateTransform, Frame, InputErrorCode, Paragraph, Ruby, RubyKind, RubyRun,
-    ShapedText, Size, Style, TabAlignment, TabStop, Widow, WritingMode,
+    Construct, CoordinateTransform, Frame, InputErrorCode, Paragraph, Registered, Ruby, RubyKind,
+    RubyRun, ShapedText, Size, Style, TabAlignment, TabStop, Widow, WritingMode,
     style::{
         AdjustmentPreference, AmbiguousContext, ExpansionOrder, GroupRubyDistribution,
         GroupedNumeralBeforeWestern, GroupedNumeralQualification, HangingPunctuation,
@@ -4025,7 +4025,10 @@ fn page_search_releases_illustrations_at_their_cluster_and_frees_the_strip() {
         assert_eq!(
             laid.illustrations()
                 .iter()
-                .map(|(index, p)| (*index, p.page(), p.origin().coordinates()))
+                .map(|entry| {
+                    let at = entry.item;
+                    (entry.index, at.page(), at.origin().coordinates())
+                })
                 .collect::<Vec<_>>(),
             [(0, 1, graphic)]
         );
@@ -4057,7 +4060,7 @@ fn page_search_stacks_simultaneous_illustrations_and_clears_short_strips() {
     assert_eq!(
         laid.illustrations()
             .iter()
-            .map(|(i, p)| (*i, p.origin().coordinates()))
+            .map(|entry| (entry.index, entry.item.origin().coordinates()))
             .collect::<Vec<_>>(),
         [(0, (0, 0)), (1, (3_000, 1_000))]
     );
@@ -4144,7 +4147,7 @@ fn page_sequence_carries_illustrations_across_paragraphs_and_preserves_source_id
         .compose_page_sequence(&input, &plan)
         .expect("illustrations at separate source starts");
     assert_eq!(laid.len(), 5);
-    assert_eq!(laid[0].illustrations()[0].0, 1);
+    assert_eq!(laid[0].illustrations()[0].index, 1);
     assert_eq!(laid[0].positions()[0].origin().coordinates(), (2_000, 0));
     assert_eq!(laid[1].layout().lines(), []);
     assert_eq!(laid[2].measures(), [cell(2_000)]);
@@ -4153,9 +4156,9 @@ fn page_sequence_carries_illustrations_across_paragraphs_and_preserves_source_id
         (2_000, 1_000)
     );
     assert_eq!(laid[2].illustrations(), []);
-    assert_eq!(laid[3].illustrations()[0].0, 0);
+    assert_eq!(laid[3].illustrations()[0].index, 0);
     assert_eq!(
-        laid[3].illustrations()[0].1.origin().coordinates(),
+        laid[3].illustrations()[0].item.origin().coordinates(),
         (3_000, 2_000)
     );
     assert_eq!(laid[3].measures(), [cell(2_000); 2]);
@@ -4307,14 +4310,15 @@ fn page_sequence_reserves_a_note_before_choosing_the_next_paragraph_measure() {
             "{mark} {depth}"
         );
         let [
-            (
-                0,
-                FootnotePlacement::Note {
-                    index: 0,
-                    position,
-                    rule: Some(rule),
-                },
-            ),
+            Registered {
+                index: 0,
+                item:
+                    FootnotePlacement::Note {
+                        index: 0,
+                        position,
+                        rule: Some(rule),
+                    },
+            },
         ] = pages[mark].footnotes()
         else {
             panic!("one note and its rule")
@@ -4363,18 +4367,18 @@ fn page_sequence_places_continuations_before_later_marks_and_assigns_one_rule() 
     let notes = docs
         .iter()
         .flat_map(jlreq_core::PageLayout::footnotes)
-        .map(|(id, placement)| {
+        .map(|entry| {
             let FootnotePlacement::Note {
                 position,
                 index,
                 rule,
-            } = placement
+            } = entry.item
             else {
                 panic!("note row")
             };
             (
-                *id,
-                *index,
+                entry.index,
+                index,
                 position.page(),
                 position.origin().coordinates().1,
                 rule.is_some(),
@@ -4486,8 +4490,9 @@ fn page_sequence_reserves_the_table_caption_header_and_first_row_after_notes() {
         let parts = result
             .tables()
             .iter()
-            .map(|(id, part)| {
-                assert_eq!(*id, 0);
+            .map(|entry| {
+                let part = &entry.item;
+                assert_eq!(entry.index, 0);
                 assert!(part.has_header());
                 (
                     part.position().page(),
@@ -4597,14 +4602,14 @@ fn page_sequence_preserves_the_anchor_when_a_relative_picture_moves_text() {
             let out = Composer::new()
                 .compose_page_sequence(&input, &plan)
                 .expect("illustrated sequence");
-            let (id, point, how) = out[5].relative_illustrations()[0];
-            assert_eq!((id, how), (0, kind));
+            let picture = out[5].relative_illustrations()[0];
+            assert_eq!((picture.index, picture.item.rule), (0, kind));
             let expected = if mode == WritingMode::VerticalRl {
                 vertical
             } else {
                 horizontal
             };
-            assert_eq!(point.origin().coordinates(), expected);
+            assert_eq!(picture.item.position.origin().coordinates(), expected);
             for (i, block) in out.iter().enumerate() {
                 assert_eq!(block.positions().len(), 1);
                 assert_eq!(block.relative_illustrations().len(), usize::from(i == 5));
@@ -4670,7 +4675,7 @@ fn page_sequence_skips_a_booked_column_for_a_forced_heading() {
             .expect("skip occupied pages");
         assert!(pages[0].positions().iter().all(|p| p.page() == 1));
         assert_eq!(
-            pages[0].relative_illustrations()[0].2,
+            pages[0].relative_illustrations()[0].item.rule,
             IllustrationPosition::NextColumn
         );
         assert_eq!(pages[1].positions()[0].page(), leaf);
@@ -5473,14 +5478,15 @@ fn page_sequence_collects_sidenotes_before_filling_the_last_column() {
         .expect("spread");
     for (block, id, x, rule_x) in [(6, 1, 900, Some(1_801)), (12, 0, 0, None)] {
         let [
-            (
-                name,
-                FootnotePlacement::Note {
-                    index: 0,
-                    position,
-                    rule,
-                },
-            ),
+            Registered {
+                index: name,
+                item:
+                    FootnotePlacement::Note {
+                        index: 0,
+                        position,
+                        rule,
+                    },
+            },
         ] = layout[block].sidenotes()
         else {
             panic!("each mark has a line on the odd page")
@@ -5527,18 +5533,18 @@ fn page_sequence_carries_sidenotes_ahead_of_marks_on_the_following_spread() {
     let notes = layout
         .iter()
         .flat_map(jlreq_core::PageLayout::sidenotes)
-        .map(|(id, part): &(usize, FootnotePlacement)| {
+        .map(|entry| {
             let FootnotePlacement::Note {
                 index,
                 position,
                 rule,
-            } = part
+            } = entry.item
             else {
                 panic!("only note lines here")
             };
             (
-                *id,
-                *index,
+                entry.index,
+                index,
                 position.page(),
                 position.origin().coordinates(),
                 rule.is_some(),
@@ -5559,7 +5565,7 @@ fn page_sequence_carries_sidenotes_ahead_of_marks_on_the_following_spread() {
     let mut depths = layout
         .iter()
         .flat_map(jlreq_core::PageLayout::sidenotes)
-        .map(|(_, part)| part.position().line_depth().units())
+        .map(|entry| entry.item.position().line_depth().units())
         .collect::<std::collections::BTreeSet<_>>();
     for (depth, first, later) in SIDENOTE_CAPACITIES {
         check_sidenote_capacity(grid, body, depth, (first, later)).expect("checked spreads");
@@ -5635,7 +5641,7 @@ fn check_sidenote_capacity(
                 actual.len()
             )));
         }
-        for (index, (id, part)) in actual.iter().enumerate() {
+        for (index, entry) in actual.iter().enumerate() {
             let (page, separator) = expected
                 .next()
                 .ok_or_else(|| Mismatch(format!("{case}, no slot for row {index}")))?;
@@ -5643,12 +5649,12 @@ fn check_sidenote_capacity(
                 index: number,
                 position,
                 rule,
-            } = part
+            } = entry.item
             else {
                 return Err(Mismatch(format!("{case}, expected note row {index}")));
             };
             let observed = (
-                (*id, *number),
+                (entry.index, number),
                 position.page(),
                 position.column(),
                 position.line_depth(),
@@ -5709,12 +5715,12 @@ fn page_sequence_finishes_sidenotes_before_a_forced_page_or_recto() {
             .expect("section");
         let notes = layout[2].sidenotes();
         assert_eq!(notes.len(), count);
-        for (i, (id, part)) in notes.iter().enumerate() {
+        for (i, entry) in notes.iter().enumerate() {
             let FootnotePlacement::Note {
                 index,
                 position,
                 rule,
-            } = *part
+            } = entry.item
             else {
                 panic!("expected a note line")
             };
@@ -5724,7 +5730,7 @@ fn page_sequence_finishes_sidenotes_before_a_forced_page_or_recto() {
                 (3, 1_098, 1_999)
             };
             assert_eq!(
-                (*id, index, position.page(), position.column()),
+                (entry.index, index, position.page(), position.column()),
                 (0, i, page, 0)
             );
             assert_eq!(position.origin().coordinates(), (x, 500));
