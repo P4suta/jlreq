@@ -1475,9 +1475,9 @@ fn furiwake_splits_follow_each_construct_and_paragraph() -> Result<(), Box<dyn E
                     builder.furiwake(range, 2, 1.0)?;
                 }
             }
-            let auto = builder.clone().build()?;
+            let auto = builder.build()?;
             builder.mandatory_break(4)?;
-            let mixed = builder.clone().build()?;
+            let mixed = builder.build()?;
             builder.discretionary_break(7)?;
             let manual = builder.build()?;
             for mode in WritingMode::ALL {

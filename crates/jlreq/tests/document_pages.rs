@@ -1307,7 +1307,7 @@ fn printed_labels_replay_pair_spacing_clearance_and_hidden_numbers() -> Result<(
                 .with_page_numbers(false)
         };
         builder.page_labels(settings);
-        let book = builder.clone().build()?;
+        let book = builder.build()?;
         let layout = jlreq::layout_document(&book, &fonts, options.clone())?;
         let page = layout
             .pages()
