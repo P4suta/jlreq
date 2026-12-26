@@ -11120,6 +11120,12 @@ mod tests {
 
     #[test]
     fn page_inputs_keep_the_name_of_each_count_and_gap() {
+        let bindings = include_str!("lean/page_grid.rs");
+        assert!(!bindings.contains(".with_minima("));
+        assert!(!bindings.contains("fn with_minima("));
+        assert!(!bindings.contains(".with_line_minima("));
+        assert!(bindings.contains("(OptionField::OrphanLines, format.orphan())"));
+        assert!(bindings.contains("(OptionField::WidowLines, format.widow())"));
         let root = workspace_root().expect("workspace");
         let tree = Tree::load(&root).expect("tracked sources");
         let layout = tree.text("crates/jlreq/src/engine/layout.rs").unwrap();

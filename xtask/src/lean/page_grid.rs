@@ -105,7 +105,6 @@ pub(super) fn check(tree: &Tree) -> Result<(), Error> {
     tree.primitives(required(tree, REGION)?, REGION_BREAKS)?;
     tree.primitives(required(tree, DOCUMENT)?, TABLE_ROW)?;
     tree.primitives(required(tree, PLAN)?, LINE_PLAN)?;
-    tree.primitives(required(tree, PLAN)?, BREAK_COST)?;
     tree.primitives(required(tree, PLAN)?, CLOSING)?;
     tree.primitives(required(tree, PLAN)?, BLANK_LINES)?;
     tree.primitives(required(tree, ELEMENTS)?, COLUMN)?;
@@ -802,6 +801,17 @@ const AREA_RECORD: &str = r#"named!(OptionField {
     Language => "language",
 });
 
+fn write_line_minima(out: &mut String, format: PageFormat) {
+    for (key, count) in [
+        (OptionField::OrphanLines, format.orphan()),
+        (OptionField::WidowLines, format.widow()),
+    ] {
+        if count.get() != 1 {
+            field_i32(out, key, i32::from(count.get()));
+        }
+    }
+}
+
 fn write_options(out: &mut String, options: &LayoutOptions) {
     out.push_str(RecordKind::Option.name());
     if let Some(format) = options.page_format {
@@ -938,10 +948,10 @@ impl Reader {
                 .get(key)
                 .map_or(Ok(std::num::NonZeroU16::MIN), number)
         };
-        Ok(LayoutOptions::for_pages(grid.with_line_minima(
-            minimum(OptionField::OrphanLines)?,
-            minimum(OptionField::WidowLines)?,
-        )))
+        Ok(LayoutOptions::for_pages(
+            grid.with_orphan(minimum(OptionField::OrphanLines)?)
+                .with_widow(minimum(OptionField::WidowLines)?),
+        ))
     }
 
     fn read_option(&mut self, rest: &str) -> Result<(), LayoutError> {
@@ -3318,9 +3328,9 @@ impl LayoutEngine {
             .parallel_area()
             .map(|area| footnotes::parallel::options(options, area))
             .transpose()?;
-        let (orphan, widow) = format.line_minima();
         let mut pages = jlreq_core::PagePlan::new(format.grid)
-            .with_minima(orphan.get(), widow.get())
+            .with_orphan(format.orphan().get())
+            .with_widow(format.widow().get())
             .with_blank_lines();
         for (index, segment) in segments.iter().enumerate() {
             let block = state.document.block_at(segment.content.start);
@@ -6668,51 +6678,6 @@ fn lowest_start(lines: &[FlowLine], end: usize) -> usize {
         .take(end)
         .rposition(FlowLine::starts_region)
         .unwrap_or_default()
-}
-";
-
-const BREAK_COST: &str = r"
-impl PagePlan {
-    #[must_use]
-    pub const fn with_minima(mut self, orphan: u16, widow: u16) -> Self {
-        self.orphan = orphan;
-        self.widow = widow;
-        self
-    }
-
-    pub(crate) fn break_cost(
-        &self,
-        at: PageSlot,
-        lines: usize,
-        remaining: Option<BlockExtent>,
-    ) -> Option<u128> {
-        let occupied = self.occupied(at)?;
-        let slack = slack_demerits(
-            ExactBlockExtent::from_extent(self.available(at, remaining)?),
-            ExactBlockExtent::from_extent(occupied),
-            false,
-        );
-        slack.checked_add(self.orphan_cost(lines))
-    }
-
-    pub(crate) fn orphan_cost(&self, lines: usize) -> u128 {
-        if lines != 0 && lines < usize::from(self.orphan) {
-            BREAK_PENALTY
-        } else {
-            0
-        }
-    }
-
-    pub(crate) const fn widow(&self) -> u16 {
-        self.widow
-    }
-
-    pub(crate) fn widow_cost(count: usize) -> Option<u128> {
-        let Ok(n) = u128::try_from(count) else {
-            return None;
-        };
-        n.checked_mul(BREAK_PENALTY)
-    }
 }
 ";
 
