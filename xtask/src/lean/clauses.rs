@@ -267,7 +267,7 @@ fn parallel_method(theorem: &str, model: &str) -> Option<&'static str> {
         "parallelBands" => "column_origin",
         "parallelEdge" if theorem == "Jlreq.PageGrid.parallel_alignment" => "parallel_target",
         "parallelEdge" => "parallel_edge",
-        "parallelSpacing" => "with_gaps",
+        "parallelSpacing" => "read",
         "parallelReservation" => "reservation",
         "parallelCount" | "parallelShifts" => "fill_page",
         "parallelTarget" => "goal",
@@ -4133,6 +4133,11 @@ mod tests {
     #[test]
     fn page_grid_examples_require_their_source_and_implementation() {
         require_page_method("Jlreq.PageGrid.examples", "dimensions", "grid_span");
+    }
+
+    #[test]
+    fn the_replay_reader_chooses_the_default_gap_between_notes() {
+        require_page_method("Jlreq.PageGrid.parallel_spacing", "read", "with_gaps");
     }
 
     #[test]
