@@ -11063,6 +11063,11 @@ mod tests {
     fn parallel_reference_bounds_and_note_gaps_reach_the_grid() {
         let note = "crates/jlreq/src/engine/layout/footnotes/parallel.rs";
         grid_rejects(&[
+            (
+                note,
+                "start, line.block_extent_26_6()",
+                "start, area.line_gap()",
+            ),
             (note, "if area.uses_spread()", "if !area.uses_spread()"),
             (
                 note,
@@ -11798,6 +11803,11 @@ mod tests {
                 "crates/jlreq/src/engine/layout.rs",
                 "sidenotes: self.sidenotes,",
                 "sidenotes: Vec::new(),",
+            ),
+            (
+                "crates/jlreq/src/engine/layout/footnotes.rs",
+                "line.block_extent_26_6()",
+                "note.cell.block_extent()",
             ),
             (
                 "crates/jlreq/src/engine/layout/footnotes.rs",

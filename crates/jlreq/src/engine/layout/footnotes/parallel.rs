@@ -93,7 +93,7 @@ fn measured_line(
     Ok(ParallelNoteLine::new(
         mark.page(),
         target,
-        line.block_extent_fixed(),
+        line.block_extent_26_6(),
         gap,
     )?)
 }
@@ -135,7 +135,7 @@ impl Rows {
         }
         for ((id, line), (page, start)) in texts.into_iter().zip(positions) {
             let position = grid
-                .parallel_position(page, start, line.block_extent_fixed())
+                .parallel_position(page, start, line.block_extent_26_6())
                 .ok_or_else(incomplete_page)?;
             self.0.push(Row {
                 line,

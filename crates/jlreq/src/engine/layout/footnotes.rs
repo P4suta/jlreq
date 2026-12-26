@@ -97,7 +97,7 @@ pub(super) fn reserve(
             .lines
             .iter()
             .flatten()
-            .map(|line| (note.cell.inline_extent(), line.block_extent_fixed()))
+            .map(|line| (note.cell.inline_extent(), line.block_extent_26_6()))
             .collect::<Vec<_>>();
         plan = if note.side {
             plan.with_sidenote(index, note.anchor.offset(), &rows)?
