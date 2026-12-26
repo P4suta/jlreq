@@ -23,6 +23,12 @@ fn the_facade_shares_the_vocabulary_of_the_core() {
     assert!(same::<jlreq::WritingMode, core::WritingMode>());
 }
 
+#[test]
+fn a_layout_result_leaves_no_enum_open() {
+    let source = include_str!("../../jlreq-core/src/layout.rs");
+    assert_eq!(source.matches("#[non_exhaustive]\npub enum").count(), 0);
+}
+
 /// A new value of a closed enum stops this file from compiling until a name covers it.
 #[test]
 fn a_closed_enum_lists_every_value() {

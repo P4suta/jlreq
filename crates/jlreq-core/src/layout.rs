@@ -13,7 +13,6 @@ use crate::model::{Frame, Size, WritingMode};
 
 /// Attribution of a placed item to the caller's input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum PlacementOrigin {
     /// An ordinal in the shaped-text cluster slice.
     Cluster(usize),
@@ -23,7 +22,6 @@ pub enum PlacementOrigin {
 
 /// A local transform sufficient to draw vertical text and tate-chu-yoko.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum CoordinateTransform {
     /// No local transform.
     Identity,
@@ -195,7 +193,6 @@ pub struct Line {
 
 /// Which side of a character's own advance a conditional space was taken off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum TrimSide {
     /// The space stood before the character: §3.1.2's half em before an opening bracket,
     /// and the leading quarter beside a middle dot.
@@ -306,7 +303,6 @@ impl Line {
 
 /// Diagnostic severity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[non_exhaustive]
 pub enum Severity {
     /// Informational fallback or policy note.
     Info,

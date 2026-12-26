@@ -161,7 +161,6 @@ impl LineRenderer<'_> {
                     .first()
                     .and_then(|index| prepared.clusters.get(*index))
                     .and_then(|cluster| covering_construct(construct_globals, &cluster.range)),
-                _ => None,
             };
             let geometry_owner = covering_lane_owner(lane_constructs, &first_cluster.range);
             let atomic_owner = covering_atomic_owner(&atomic_spans, &first_cluster.range);
@@ -488,7 +487,6 @@ fn placement_cluster_indices(
             index.min(limit)..index.checked_add(1).map_or(limit, |end| end.min(limit))
         },
         jlreq_core::PlacementOrigin::Construct(_) => prepared.cluster_range(range),
-        _ => 0..0,
     }
 }
 
@@ -1015,15 +1013,10 @@ fn adjusted_block(
 }
 
 const fn core_transform(value: jlreq_core::CoordinateTransform) -> GlyphTransform {
-    let mapped = match value {
-        jlreq_core::CoordinateTransform::Identity => Some(GlyphTransform::Identity),
-        jlreq_core::CoordinateTransform::RotateClockwise => Some(GlyphTransform::RotateClockwise),
-        jlreq_core::CoordinateTransform::TateChuYoko => Some(GlyphTransform::TateChuYoko),
-        _ => None,
-    };
-    match mapped {
-        Some(transform) => transform,
-        None => GlyphTransform::Identity,
+    match value {
+        jlreq_core::CoordinateTransform::Identity => GlyphTransform::Identity,
+        jlreq_core::CoordinateTransform::RotateClockwise => GlyphTransform::RotateClockwise,
+        jlreq_core::CoordinateTransform::TateChuYoko => GlyphTransform::TateChuYoko,
     }
 }
 
@@ -1087,15 +1080,10 @@ pub(super) const fn ranges_overlap(left: &Range<usize>, right: &Range<usize>) ->
 }
 
 pub(super) const fn diagnostic_severity(value: jlreq_core::Severity) -> DiagnosticSeverity {
-    let mapped = match value {
-        jlreq_core::Severity::Info => Some(DiagnosticSeverity::Info),
-        jlreq_core::Severity::Warning => Some(DiagnosticSeverity::Warning),
-        jlreq_core::Severity::Error => Some(DiagnosticSeverity::Error),
-        _ => None,
-    };
-    match mapped {
-        Some(severity) => severity,
-        None => DiagnosticSeverity::Warning,
+    match value {
+        jlreq_core::Severity::Info => DiagnosticSeverity::Info,
+        jlreq_core::Severity::Warning => DiagnosticSeverity::Warning,
+        jlreq_core::Severity::Error => DiagnosticSeverity::Error,
     }
 }
 
