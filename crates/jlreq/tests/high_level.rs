@@ -21,10 +21,10 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use jlreq::{
-    Affinity, Alignment, BaseDirection, DiagnosticSeverity, DocumentBuilder, FontLibrary, FontSize,
-    FontSlant, FontStyle, FontVariation, GlyphTransform, LayoutEngine, LayoutError, LayoutOptions,
+    Affinity, Alignment, BaseDirection, CoordinateTransform, DocumentBuilder, FontLibrary,
+    FontSize, FontSlant, FontStyle, FontVariation, LayoutEngine, LayoutError, LayoutOptions,
     LineExtent, OpenTypeFeature, OpenTypeTag, Point, Rect, Resource, ResourceLimits, RubyKind,
-    RubyRun, ScriptPosition, SpanStyle, TextRole, WritingMode,
+    RubyRun, ScriptPosition, Severity, SpanStyle, TextRole, WritingMode,
 };
 
 fn bytes(data: &'static [u8]) -> Arc<[u8]> {
@@ -91,7 +91,7 @@ fn plain_horizontal_and_vertical_text_are_draw_ready() -> Result<(), Box<dyn Err
     ensure!(
         vertical
             .glyphs()
-            .any(|glyph| glyph.transform() == GlyphTransform::RotateClockwise),
+            .any(|glyph| glyph.transform() == CoordinateTransform::RotateClockwise),
         "Latin text is rotated in vertical composition"
     );
     ensure!(vertical.lines().iter().all(|line| {
@@ -461,7 +461,7 @@ fn all_typed_constructs_and_ruby_modes_are_automatically_shaped() -> Result<(), 
     ensure!(
         layout
             .glyphs()
-            .any(|glyph| glyph.transform() == GlyphTransform::TateChuYoko)
+            .any(|glyph| glyph.transform() == CoordinateTransform::TateChuYoko)
     );
 
     let mut mono = DocumentBuilder::new("漢");
@@ -1602,7 +1602,7 @@ fn derived_families_match_spans_and_unknown_families_are_diagnosed() -> Result<(
         .collect();
     ensure_eq!(unknown_family.len(), 2);
     ensure_eq!(unknown_family[0].range(), Some(0..1));
-    ensure_eq!(unknown_family[0].severity(), DiagnosticSeverity::Warning);
+    ensure_eq!(unknown_family[0].severity(), Severity::Warning);
     ensure_eq!(unknown_family[1].range(), Some(2..3));
 
     let resource = matched
@@ -2135,7 +2135,7 @@ fn renderer_geometry_accessors_are_complete() -> Result<(), Box<dyn Error>> {
     }
     ensure!(!layout.diagnostics().is_empty());
     for diagnostic in layout.diagnostics() {
-        ensure_eq!(diagnostic.severity(), DiagnosticSeverity::Warning);
+        ensure_eq!(diagnostic.severity(), Severity::Warning);
         ensure!(
             diagnostic
                 .range()
