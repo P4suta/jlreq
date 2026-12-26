@@ -1046,7 +1046,10 @@ fn parallel_grid(
     };
     let line = distance("line_gap")?.map_or_else(|| area.line_gap(), BlockExtent::from_units);
     let between = distance("note_gap")?.map(BlockExtent::from_units);
-    let mut area = area.with_gaps(line, between).map_err(|e| e.to_string())?;
+    let mut area = area
+        .with_line_gap(line)
+        .and_then(|area| area.with_note_gap(between.unwrap_or(line)))
+        .map_err(|e| e.to_string())?;
     if let Some(gap) = distance("clearance")? {
         area = area
             .with_clearance(InlineExtent::from_units(gap))

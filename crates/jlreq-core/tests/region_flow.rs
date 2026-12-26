@@ -273,6 +273,8 @@ fn parallel_notes_reject_impossible_sizes_without_limiting_short_measures()
 
     let inline = InlineExtent::from_units;
     let one = ParallelNoteArea::new(Right, 2, 1)?;
+    ensure_eq!(one.with_note_gap(block(0))?.line_gap(), block(1));
+    ensure_eq!(one.with_line_gap(block(0))?.note_gap(), block(1));
     ensure_eq!(one.reservation(1), None);
     ensure_eq!(one.reservation(2), None);
     ensure_eq!(one.reservation(3), Some(inline(8)));
@@ -292,8 +294,8 @@ fn parallel_notes_reject_impossible_sizes_without_limiting_short_measures()
         ParallelNoteArea::new(Right, 2, 0),
         ParallelNoteArea::new(Right, 2, i32::MAX),
         one.with_clearance(inline(-1)),
-        one.with_gaps(block(-1), None),
-        one.with_gaps(block(1), Some(block(-1))),
+        one.with_line_gap(block(-1)),
+        one.with_note_gap(block(-1)),
     ] {
         ensure_eq!(
             refused(invalid, "parallel note area")?.code(),

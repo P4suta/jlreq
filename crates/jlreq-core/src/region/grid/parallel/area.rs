@@ -114,20 +114,6 @@ impl ParallelNoteArea {
         Ok(self)
     }
 
-    /// Replace the line gap and optionally the space between consecutive notes.
-    ///
-    /// # Errors
-    ///
-    /// Returns an input error for a negative gap.
-    pub fn with_gaps(
-        self,
-        line_gap: BlockExtent,
-        note_gap: Option<BlockExtent>,
-    ) -> Result<Self, InputError> {
-        self.with_line_gap(line_gap)?
-            .with_note_gap(note_gap.unwrap_or(line_gap))
-    }
-
     /// Replace the default clearance of two body ems.
     ///
     /// # Errors
