@@ -28,9 +28,9 @@ fn the_facade_shares_the_vocabulary_of_the_core() {
 
 #[test]
 fn the_facade_keeps_the_transform_and_severity_without_conversion() {
-    let public = include_str!("../src/result.rs");
-    assert!(public.contains("fn transform(&self) -> CoordinateTransform"));
-    assert!(public.contains("fn severity(&self) -> Severity"));
+    let _: fn(&jlreq::GlyphPlacement) -> core::CoordinateTransform =
+        jlreq::GlyphPlacement::transform;
+    let _: fn(&jlreq::Diagnostic) -> core::Severity = jlreq::Diagnostic::severity;
     let result = include_str!("../src/engine/result.rs");
     let layout = include_str!("../src/engine/layout.rs");
     assert!(result.contains("transform: placement.transform(),"));
@@ -41,13 +41,28 @@ fn the_facade_keeps_the_transform_and_severity_without_conversion() {
 /// A new value of a closed enum stops this file from compiling until a name covers it.
 #[test]
 fn a_closed_enum_lists_every_value() {
-    for source in [
-        include_str!("../examples/render_svg.rs"),
-        include_str!("../examples/vertical.rs"),
-        include_str!("../src/engine/result/lean_vectors.rs"),
-    ] {
-        assert!(source.contains("CoordinateTransform::"));
-    }
+    let transforms = jlreq::CoordinateTransform::ALL.map(|transform| match transform {
+        jlreq::CoordinateTransform::Identity => "identity",
+        jlreq::CoordinateTransform::RotateClockwise => "rotate-clockwise",
+        jlreq::CoordinateTransform::TateChuYoko => "tate-chu-yoko",
+    });
+    assert_eq!(
+        transforms,
+        ["identity", "rotate-clockwise", "tate-chu-yoko"]
+    );
+
+    let severities = jlreq::Severity::ALL.map(|severity| match severity {
+        jlreq::Severity::Info => "info",
+        jlreq::Severity::Warning => "warning",
+        jlreq::Severity::Error => "error",
+    });
+    assert_eq!(severities, ["info", "warning", "error"]);
+
+    let trims = jlreq::TrimSide::ALL.map(|side| match side {
+        jlreq::TrimSide::Before => "before",
+        jlreq::TrimSide::After => "after",
+    });
+    assert_eq!(trims, ["before", "after"]);
 
     let modes = jlreq::WritingMode::ALL.map(|mode| match mode {
         jlreq::WritingMode::HorizontalTb => "horizontal",
