@@ -48,6 +48,25 @@ fn parallel_note_gaps_keep_the_other_distance() {
 }
 
 #[test]
+fn both_ruby_helpers_document_the_error_for_the_wrong_number_of_readings() {
+    let source = include_str!("../src/document.rs");
+    let mut builder = DocumentBuilder::new("漢字");
+    let missing = builder.mono_ruby(0..6, ["かん"]).unwrap_err();
+    let extra = builder.jukugo_ruby(0..3, ["かん", "じ"]).unwrap_err();
+    for (method, error) in [("mono_ruby", missing), ("jukugo_ruby", extra)] {
+        let marker = format!("pub fn {method}");
+        let (before, _) = source.split_once(&marker).expect("a public ruby helper");
+        let mut errors = before
+            .trim_end()
+            .lines()
+            .rev()
+            .map(str::trim_start)
+            .take_while(|line| line.starts_with("///") && *line != "/// # Errors");
+        assert!(errors.any(|line| line.contains(error.code())));
+    }
+}
+
+#[test]
 fn page_dimensions_keep_both_column_minima_and_distinct_gaps() {
     let size = FontSize::try_new(12.0).unwrap();
     let base = PageFormat::try_new(size, COUNTS).unwrap();

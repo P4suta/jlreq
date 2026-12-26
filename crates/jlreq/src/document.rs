@@ -1520,9 +1520,14 @@ impl DocumentBuilder {
 
     /// Add mono ruby with one reading per base grapheme.
     ///
+    /// A reading may contain more than one grapheme.
+    /// For example, pass `["かん", "じ"]` for `漢字`.
+    ///
     /// # Errors
     ///
-    /// The errors of [`ruby`](Self::ruby) with this construct's kind.
+    /// An invalid base range returns `document.invalid-construct-range`.
+    /// An empty reading returns `document.empty-ruby-annotation`.
+    /// A missing or extra reading returns `document.ruby-reading-count`.
     pub fn mono_ruby<I, S>(
         &mut self,
         base: Range<usize>,
@@ -1537,9 +1542,13 @@ impl DocumentBuilder {
 
     /// Add jukugo ruby with one reading per base grapheme.
     ///
+    /// Each reading forms a run, so a line can break between the base graphemes.
+    ///
     /// # Errors
     ///
-    /// The errors of [`ruby`](Self::ruby) with this construct's kind.
+    /// An invalid base range returns `document.invalid-construct-range`.
+    /// An empty reading returns `document.empty-ruby-annotation`.
+    /// A missing or extra reading returns `document.ruby-reading-count`.
     pub fn jukugo_ruby<I, S>(
         &mut self,
         base: Range<usize>,
