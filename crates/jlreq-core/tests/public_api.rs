@@ -4,7 +4,10 @@
 
 //! Black-box acceptance tests for the intentionally small public API.
 
+mod grid_support;
 mod text_support;
+
+use grid_support::GridOfCells;
 
 use jlreq_core::{
     Alignment, Break, Cluster, ClusterRole, Composer, CompositionLimits, CompositionResource,
@@ -3836,7 +3839,7 @@ fn western_word_space_expands_to_half_an_em_at_the_first_stage() {
 fn page_search_composes_for_the_available_strip_and_can_leave_a_column_early() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan};
     let cell = InlineExtent::from_units;
-    let grid = PageGrid::new(1_000, 4, 3, 1).expect("one column");
+    let grid = PageGrid::of_cells(1_000, 4, 3, 1).expect("one column");
     let plan = PagePlan::new(grid)
         .with_measure(0, 1..3, cell(2_000))
         .expect("two half lines");
@@ -3881,7 +3884,8 @@ fn page_search_composes_for_the_available_strip_and_can_leave_a_column_early() {
 #[test]
 fn page_search_pays_for_widows_only_after_comparing_the_line_cost() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan};
-    let plan = PagePlan::new(PageGrid::new(1_000, 2, 3, 2).expect("two columns")).with_minima(2, 2);
+    let plan =
+        PagePlan::new(PageGrid::of_cells(1_000, 2, 3, 2).expect("two columns")).with_minima(2, 2);
     let text = shaped("あいうえおかきく", Frame::FullEm, 1_000).expect("eight");
     let paragraph = Paragraph::builder(text, InlineExtent::from_units(2_000))
         .breaks((3..24).step_by(3).map(Break::allowed))
@@ -3919,7 +3923,7 @@ fn page_search_pays_for_widows_only_after_comparing_the_line_cost() {
 #[test]
 fn page_search_finishes_an_exact_fit_before_more_expensive_prefixes() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 3, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 3, 1).expect("grid");
     let plan = PagePlan::new(grid)
         .with_measure(0, 1..3, InlineExtent::from_units(2_000))
         .expect("wrap");
@@ -3956,7 +3960,7 @@ fn page_search_releases_illustrations_at_their_cluster_and_frees_the_strip() {
     let cell = InlineExtent::from_units;
     let pic =
         Illustration::new(Size::new(cell(1_000), BlockExtent::from_units(2_000)).expect("figure"));
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("four rows");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("four rows");
     for (mode, side, origins, graphic) in [
         (
             WritingMode::HorizontalTb,
@@ -4037,7 +4041,7 @@ fn page_search_stacks_simultaneous_illustrations_and_clears_short_strips() {
     let pic = Illustration::new(Size::square(1_000).expect("image"));
     let start = WrappedIllustration::new(pic, IllustrationSide::InlineStart);
     let end = WrappedIllustration::new(pic, IllustrationSide::InlineEnd);
-    let grid = PageGrid::new(1_000, 4, 3, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 3, 1).expect("grid");
     let plan = PagePlan::new(grid)
         .with_illustration(0, start)
         .with_illustration(0, end);
@@ -4072,7 +4076,7 @@ fn page_search_stacks_simultaneous_illustrations_and_clears_short_strips() {
 #[test]
 fn page_sequence_saves_a_better_slot_for_the_following_paragraph() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1000, 4, 2, 1).expect("two slots");
+    let grid = PageGrid::of_cells(1000, 4, 2, 1).expect("two slots");
     let cell = InlineExtent::from_units;
     let plan = PagePlan::new(grid)
         .with_measure(1, 0..1, cell(3_000))
@@ -4112,7 +4116,7 @@ fn page_sequence_carries_illustrations_across_paragraphs_and_preserves_source_id
         BlockExtent, Illustration, IllustrationSide, InlineExtent, PageGrid, PagePlan,
         WrappedIllustration,
     };
-    let grid = PageGrid::new(1_000, 4, 4, 2).expect("columns");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 2).expect("columns");
     let cell = InlineExtent::from_units;
     let style = Style::default();
     let image = Illustration::new(
@@ -4164,7 +4168,7 @@ fn page_sequence_carries_illustrations_across_paragraphs_and_preserves_source_id
 #[test]
 fn page_sequence_reserves_one_heading_span_for_every_candidate_in_the_group() {
     use jlreq_core::{BlockHeading, HeadingStart, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("one column");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("one column");
     let heading = BlockHeading::new(3).expect("three lines");
     let style = Style::default();
     let mut composer = Composer::new();
@@ -4239,7 +4243,7 @@ fn page_sequence_reserves_one_heading_span_for_every_candidate_in_the_group() {
 #[test]
 fn page_sequence_considers_line_breaks_before_dismissing_a_heading() {
     use jlreq_core::{BlockHeading, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("one column");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("one column");
     let measure = InlineExtent::from_units;
     let body = Paragraph::builder(
         shaped("日", Frame::FullEm, 1_000).expect("text"),
@@ -4272,7 +4276,7 @@ fn page_sequence_considers_line_breaks_before_dismissing_a_heading() {
 #[test]
 fn page_sequence_reserves_a_note_before_choosing_the_next_paragraph_measure() {
     use jlreq_core::{BlockExtent, FootnotePlacement, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 4, 2).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 2).expect("grid");
     let em = InlineExtent::from_units;
     let style = Style::default();
     let line = Paragraph::builder(shaped("日", Frame::FullEm, 1_000).expect("text"), em(4_000))
@@ -4339,7 +4343,7 @@ fn page_sequence_reserves_a_note_before_choosing_the_next_paragraph_measure() {
 #[test]
 fn page_sequence_places_continuations_before_later_marks_and_assigns_one_rule() {
     use jlreq_core::{BlockExtent, FootnotePlacement, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("grid");
     let em = InlineExtent::from_units;
     let style = Style::default();
     let note = (em(500), BlockExtent::from_units(666));
@@ -4401,7 +4405,7 @@ fn page_sequence_places_continuations_before_later_marks_and_assigns_one_rule() 
 #[test]
 fn page_sequence_prices_the_body_break_forced_by_a_continuing_footnote() {
     use jlreq_core::{BlockExtent, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("grid");
     let em = InlineExtent::from_units;
     let style = Style::default();
     let first = Paragraph::builder(shaped("日", Frame::FullEm, 1_000).expect("text"), em(4_000))
@@ -4448,7 +4452,7 @@ fn page_sequence_prices_the_body_break_forced_by_a_continuing_footnote() {
 #[test]
 fn page_sequence_reserves_the_table_caption_header_and_first_row_after_notes() {
     use jlreq_core::{BlockExtent, DividableTable, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 3, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 3, 1).expect("grid");
     let inline = InlineExtent::from_units;
     let depth = BlockExtent::from_units;
     let style = Style::default();
@@ -4515,7 +4519,7 @@ fn page_sequence_reserves_the_table_caption_header_and_first_row_after_notes() {
 #[test]
 fn page_sequence_reports_a_blocked_continuation_as_a_table_failure() {
     use jlreq_core::{BlockExtent, DividableTable, InlineExtent, PageError, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("grid");
     let width = InlineExtent::from_units(4_000);
     let depth = BlockExtent::from_units;
     let line = Paragraph::builder(shaped("本", Frame::FullEm, 1_000).expect("text"), width)
@@ -4544,7 +4548,7 @@ fn page_sequence_preserves_the_anchor_when_a_relative_picture_moves_text() {
         BlockExtent, Illustration, IllustrationPosition, InlineExtent, PageGrid, PagePlan,
     };
     let cell = InlineExtent::from_units;
-    let grid = PageGrid::new(1_000, 4, 10, 2).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 10, 2).expect("grid");
     let style = Style::default();
     for mode in WritingMode::ALL {
         let line = Paragraph::builder(
@@ -4641,7 +4645,7 @@ fn page_sequence_skips_a_booked_column_for_a_forced_heading() {
     );
     let title = text("題", vec![]);
     let style = Style::default();
-    let grid = PageGrid::new(1_000, 4, 6, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 6, 1).expect("grid");
     let picture =
         Illustration::new(Size::new(cell(2_000), BlockExtent::from_units(6_000)).expect("plate"));
     for (boundary, leaf) in [
@@ -4677,7 +4681,7 @@ fn page_sequence_reports_the_reachable_failure_before_an_unpaired_heading() {
     use jlreq_core::{
         BlockExtent, DividableTable, InlineExtent, InlineHeading, PageError, PageGrid, PagePlan,
     };
-    let grid = PageGrid::new(1_000, 4, 4, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 4, 1).expect("grid");
     let width = InlineExtent::from_units(4_000);
     let line = Paragraph::builder(shaped("本", Frame::FullEm, 1_000).expect("text"), width)
         .build()
@@ -4718,7 +4722,7 @@ fn page_sequence_reports_the_reachable_failure_before_an_unpaired_heading() {
 #[test]
 fn page_sequence_keeps_run_in_headings_with_text_at_the_column_foot() {
     use jlreq_core::{BlockHeading, InlineExtent, InlineHeading, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 2, 1).expect("two lines");
+    let grid = PageGrid::of_cells(1_000, 4, 2, 1).expect("two lines");
     let style = Style::default();
     let mut composer = Composer::new();
     let default = InlineHeading::run_in();
@@ -4786,7 +4790,7 @@ fn page_sequence_keeps_run_in_headings_with_text_at_the_column_foot() {
 fn page_sequence_centers_cut_in_rows_and_restores_the_full_measure() {
     use jlreq_core::{BlockExtent, InlineExtent, InlineHeading, PageGrid, PagePlan};
     let cell = InlineExtent::from_units;
-    let grid = PageGrid::new(18, 14, 4, 1)
+    let grid = PageGrid::of_cells(18, 14, 4, 1)
         .expect("four lines")
         .with_gaps(BlockExtent::from_units(8), cell(0))
         .expect("spacing");
@@ -4868,7 +4872,7 @@ fn page_sequence_centers_cut_in_rows_and_restores_the_full_measure() {
 fn page_sequence_keeps_the_cut_in_on_one_page_and_allows_a_compact_foot() {
     use jlreq_core::{BlockExtent, InlineExtent, InlineHeading, PageGrid, PagePlan};
     let cell = InlineExtent::from_units;
-    let grid = PageGrid::new(1_000, 14, 4, 1)
+    let grid = PageGrid::of_cells(1_000, 14, 4, 1)
         .expect("page")
         .with_gaps(BlockExtent::from_units(500), cell(0))
         .expect("spacing");
@@ -4948,7 +4952,7 @@ fn spanning_sample(
 #[test]
 fn a_forced_heading_clears_the_whole_spanning_heading() {
     use jlreq_core::{BlockHeading, HeadingStart, PageGrid, PagePlan, SpanningHeading};
-    let grid = PageGrid::new(1_000, 4, 6, 4).expect("four columns");
+    let grid = PageGrid::of_cells(1_000, 4, 6, 4).expect("four columns");
     let style = Style::default();
     let heading = BlockHeading::new(2).expect("two slots");
     for mode in WritingMode::ALL {
@@ -4982,7 +4986,7 @@ fn a_forced_heading_clears_the_whole_spanning_heading() {
 #[test]
 fn page_sequence_turns_text_before_a_spanning_heading_and_resumes_below_it() {
     use jlreq_core::{BlockHeading, InlineExtent, PageGrid, PagePlan, SpanningHeading};
-    let grid = PageGrid::new(1_000, 4, 8, 3)
+    let grid = PageGrid::of_cells(1_000, 4, 8, 3)
         .expect("three columns")
         .with_gaps(
             jlreq_core::BlockExtent::zero(),
@@ -5055,7 +5059,7 @@ fn page_sequence_turns_text_before_a_spanning_heading_and_resumes_below_it() {
 #[test]
 fn page_sequence_balances_the_previous_page_when_a_full_span_would_end_at_the_foot() {
     use jlreq_core::{BlockHeading, HeadingStart, PageGrid, PagePlan, SpanningHeading};
-    let grid = PageGrid::new(1_000, 4, 6, 3).expect("three columns");
+    let grid = PageGrid::of_cells(1_000, 4, 6, 3).expect("three columns");
     let style = Style::default();
     for mode in WritingMode::ALL {
         let front = spanning_sample(mode, 10, Break::mandatory).expect("body");
@@ -5144,7 +5148,7 @@ fn page_sequence_forgets_column_breaks_before_the_earliest_possible_span() {
     use jlreq_core::{
         BlockExtent, BlockHeading, InlineExtent, PageGrid, PagePlan, SpanningHeading,
     };
-    let grid = PageGrid::new(1_000, 4, 8, 5)
+    let grid = PageGrid::of_cells(1_000, 4, 8, 5)
         .expect("five columns")
         .with_gaps(BlockExtent::zero(), InlineExtent::from_units(500))
         .expect("gutter");
@@ -5172,7 +5176,7 @@ fn page_sequence_forgets_column_breaks_before_the_earliest_possible_span() {
 #[test]
 fn page_sequence_aligns_reference_marks_with_the_end_of_their_base() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 5, 4, 1).expect("one column");
+    let grid = PageGrid::of_cells(1_000, 5, 4, 1).expect("one column");
     let style = Style::default();
     let mut composer = Composer::new();
     for mode in WritingMode::ALL {
@@ -5225,7 +5229,7 @@ fn page_sequence_aligns_reference_marks_with_the_end_of_their_base() {
 #[test]
 fn page_sequence_keeps_interlinear_annotations_out_of_the_cell_advance() {
     use jlreq_core::{BlockExtent, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 5, 2, 1)
+    let grid = PageGrid::of_cells(1_000, 5, 2, 1)
         .expect("two lines")
         .with_gaps(BlockExtent::from_units(500), InlineExtent::zero())
         .expect("line gap");
@@ -5281,7 +5285,7 @@ fn page_sequence_keeps_interlinear_annotations_out_of_the_cell_advance() {
 #[test]
 fn a_single_page_cell_keeps_both_script_bands_outside_the_body() {
     use jlreq_core::{InlineExtent, PageGrid, PagePlan, ScriptPosition};
-    let grid = PageGrid::new(1_000, 5, 1, 1).expect("single line");
+    let grid = PageGrid::of_cells(1_000, 5, 1, 1).expect("single line");
     let style = Style::default();
     let mut composer = Composer::new();
     for (mode, direction) in [
@@ -5334,7 +5338,7 @@ fn a_single_page_cell_keeps_both_script_bands_outside_the_body() {
 #[test]
 fn page_sequence_sets_a_marked_heading_on_the_body_grid() {
     use jlreq_core::{BlockHeading, InlineExtent, InlineHeading, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 6, 4, 1).expect("page");
+    let grid = PageGrid::of_cells(1_000, 6, 4, 1).expect("page");
     let style = Style::default();
     let mut composer = Composer::new();
     for mode in WritingMode::ALL {
@@ -5403,7 +5407,7 @@ fn page_sequence_packs_endnote_lines_and_preserves_the_body_pitch() {
         let note = endnote_text(mode, 2, 7).expect("note");
         let blocks = [(&body, &style), (&note, &style), (&body, &style)];
         for (lines, shift) in [(4, 0), (3, 8)] {
-            let grid = PageGrid::new(9, 43, lines, 1)
+            let grid = PageGrid::of_cells(9, 43, lines, 1)
                 .expect("grid")
                 .with_gaps(BlockExtent::from_units(8), InlineExtent::zero())
                 .expect("gap");
@@ -5445,7 +5449,7 @@ fn page_sequence_packs_endnote_lines_and_preserves_the_body_pitch() {
 #[test]
 fn page_sequence_collects_sidenotes_before_filling_the_last_column() {
     use jlreq_core::{BlockExtent, FootnotePlacement, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 3, 2).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 3, 2).expect("grid");
     let cell = InlineExtent::from_units;
     let style = Style::default();
     let line = Paragraph::builder(
@@ -5498,7 +5502,7 @@ fn page_sequence_collects_sidenotes_before_filling_the_last_column() {
 #[test]
 fn page_sequence_carries_sidenotes_ahead_of_marks_on_the_following_spread() {
     use jlreq_core::{BlockExtent, FootnotePlacement, InlineExtent, PageGrid, PagePlan};
-    let grid = PageGrid::new(1_000, 4, 3, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 3, 1).expect("grid");
     let cell = InlineExtent::from_units;
     let style = Style::default();
     let line = Paragraph::builder(
@@ -5673,7 +5677,7 @@ fn page_sequence_finishes_sidenotes_before_a_forced_page_or_recto() {
         BlockExtent, BlockHeading, FootnotePlacement, HeadingStart, InlineExtent, PageGrid,
         PagePlan,
     };
-    let grid = PageGrid::new(1_000, 4, 2, 1).expect("grid");
+    let grid = PageGrid::of_cells(1_000, 4, 2, 1).expect("grid");
     let cell = InlineExtent::from_units;
     let style = Style::default();
     let line = Paragraph::builder(
