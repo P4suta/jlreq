@@ -55,7 +55,8 @@ Concretely:
 A tate-chu-yoko run is set upright inside vertical text, and that is all it changes.
 Its members follow the paragraph's axes and the same corner rule as the other cells on their line.
 Only the orientation differs.
-`CoordinateTransform::TateChuYoko` keeps each member upright, and `glyph.advance().x()` gives its horizontal advance.
+`CoordinateTransform::TateChuYoko` keeps each member upright.
+`glyph.advance().x()` gives its horizontal advance.
 Along the inline axis the whole run stands at **one** position and occupies one em of it, however many members it holds.
 Across the column each member gets its own advance and they sit side by side, and the line's block extent is `max(em, members × advance)` — a run wider than the em widens its line, which is intended.
 The run then stands centered in whatever that comes to;

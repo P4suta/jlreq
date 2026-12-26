@@ -65,7 +65,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Retained font IDs can be sparse; resolve each `GlyphPlacement::font_id` with `TextLayout::font`.
 Glyphs preserve the original UTF-8 byte range, draw origin, size, effective variation axes, advances, transform, bidi level, cell bounds, and visual draw order.
 `GlyphPlacement::origin` returns a `Point`, and `advance` and `offset` each return a `Displacement`.
-Use `glyph.advance().x()` for the horizontal advance in layout units or `glyph.advance().x_26_6()` for its exact fixed-point value.
+Use `glyph.advance().x()` for the horizontal advance in layout units.
+Use `glyph.advance().x_26_6()` for the exact fixed-point value.
 `GlyphPlacement::transform` returns the same `CoordinateTransform` as the core.
 `FontResource` also preserves system-selected default axes,
 synthetic bold/skew state, and em-relative design metrics (`FontResource::metrics`) for underline, strikethrough, and baseline work.
