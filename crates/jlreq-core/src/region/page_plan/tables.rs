@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn a_table_continuation_leaves_only_an_occupied_column() {
-        let plan = PagePlan::new(PageGrid::new(8, 4, 4, 1).expect("grid"));
+        let plan = PagePlan::new(PageGrid::of_cells(8, 4, 4, 1).expect("grid"));
         let spans = SpanColumns::default();
         for mode in WritingMode::ALL {
             for used in [0_i32, 1_i32] {

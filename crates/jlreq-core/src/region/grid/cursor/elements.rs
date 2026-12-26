@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn only_content_or_a_deferred_figure_can_advance_a_column() {
-        let grid = PageGrid::new(8, 4, 4, 1).expect("grid");
+        let grid = PageGrid::of_cells(8, 4, 4, 1).expect("grid");
         let extent = InlineExtent::from_units(6);
         let depth = block_extent(6);
         let [horizontal, vertical] = WritingMode::ALL;

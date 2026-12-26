@@ -225,6 +225,19 @@ impl PageGrid {
         })
     }
 
+    /// Build the grid of a test or a proof from four numbers in one fixed order.
+    ///
+    /// The numbers are the character size and the counts of characters, lines, and columns.
+    #[cfg(any(test, kani))]
+    pub(crate) fn of_cells(
+        em: i32,
+        characters: i32,
+        lines: i32,
+        columns: i32,
+    ) -> Result<Self, InputError> {
+        Self::new(em, characters, lines, columns)
+    }
+
     /// Replace the gaps on the grid using the formulas in JLReq §2.4.2.
     ///
     /// # Errors
