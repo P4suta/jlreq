@@ -53,10 +53,9 @@ fn layout_directed(
 }
 
 const fn inline(rect: Rect, mode: WritingMode) -> (i32, i32) {
-    let (x, y, width, height) = rect.as_26_6();
     match mode {
-        WritingMode::HorizontalTb => (x, width),
-        WritingMode::VerticalRl => (y, height),
+        WritingMode::HorizontalTb => (rect.x_26_6(), rect.width_26_6()),
+        WritingMode::VerticalRl => (rect.y_26_6(), rect.height_26_6()),
     }
 }
 
@@ -157,7 +156,7 @@ fn tab_only_line_end_caret_reaches_the_composed_line_end() -> Result<(), Fixture
             .lines()
             .first()
             .ok_or(FixtureError::Missing("tab-only line"))?;
-        ensure_eq!(line.inline_extent_fixed().units(), SECOND_STOP_UNITS);
+        ensure_eq!(line.inline_extent_26_6().units(), SECOND_STOP_UNITS);
         for affinity in [Affinity::Upstream, Affinity::Downstream] {
             let caret = layout
                 .caret_rect(AFTER_TABS, affinity)
@@ -357,7 +356,7 @@ fn a_tab_inside_jidori_uses_its_member_advance() -> Result<(), FixtureError> {
             .first()
             .ok_or(FixtureError::Missing("jidori line"))?;
         ensure!(
-            extent < line.inline_extent_fixed().units(),
+            extent < line.inline_extent_26_6().units(),
             "{mode:?}: a tab cannot borrow the whole construct's advance"
         );
     }
