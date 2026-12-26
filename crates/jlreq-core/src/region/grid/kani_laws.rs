@@ -8,7 +8,7 @@ use crate::axis::{InlineOffset, inline_extent};
 fn the_last_column_of_the_odd_page_contains_the_sidenotes() {
     let single: bool = kani::any();
     let at: usize = kani::any();
-    let grid = super::PageGrid::new(1, 1, 1, if single { 1 } else { 2 }).expect("page");
+    let grid = super::PageGrid::of_cells(1, 1, 1, if single { 1 } else { 2 }).expect("page");
     let distance = if single {
         at % 2
     } else {
@@ -92,7 +92,7 @@ fn spanning_start_uses_the_strict_midpoint_and_never_exceeds_the_grid() {
     let column: i32 = kani::any();
     let line: i32 = kani::any();
     kani::assume(columns > 0 && lines > 0 && span_count > 1);
-    let page = PageGrid::new(1, 1, lines, columns).expect("positive grid");
+    let page = PageGrid::of_cells(1, 1, lines, columns).expect("positive grid");
     let block = BlockHeading::new(1).expect("one line");
     let heading = SpanningHeading::new(block, span_count).expect("multiple columns");
     let at = heading.first_column(page, column, line);
@@ -163,7 +163,7 @@ fn the_seven_point_footnote_and_all_invalid_sizes() {
     let count: i32 = kani::any();
     let size: i32 = kani::any();
     kani::assume(size == 7 || size <= 0 || count < size);
-    let result = match super::PageGrid::new(1, count, 1, 1) {
+    let result = match super::PageGrid::of_cells(1, count, 1, 1) {
         Ok(grid) => grid.footnote_measure(inline_extent(size)),
         Err(_) => None,
     };
@@ -199,7 +199,7 @@ fn two_columns_group_into_recto_and_verso_pairs() {
     } else {
         WritingMode::HorizontalTb
     };
-    let result = PageGrid::new(8, 3, 2, 2)
+    let result = PageGrid::of_cells(8, 3, 2, 2)
         .expect("fixed grid")
         .position(mode, ordinal, 1);
     let expected_page = (ordinal >> 1) + 1;
@@ -213,7 +213,7 @@ fn two_columns_group_into_recto_and_verso_pairs() {
         }),
         "jlreq-law-assertion:pair-pages-after-the-recto",
     );
-    let single = PageGrid::new(1, 1, 1, 1).expect("single cell");
+    let single = PageGrid::of_cells(1, 1, 1, 1).expect("single cell");
     kani::assert(
         single.position(mode, ordinal, 0).is_none() == (ordinal == usize::MAX),
         "jlreq-law-assertion:no-page-number-wrap",

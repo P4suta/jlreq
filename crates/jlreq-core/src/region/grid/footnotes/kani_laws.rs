@@ -40,7 +40,7 @@ fn an_empty_column_checks_both_axes_and_the_full_separator_charge() {
     let depth: i32 = kani::any();
     let cell: i32 = kani::any();
     kani::assume(em > 0 && depth > 0 && cell > 0);
-    let grid = PageGrid::new(em, 1, 1, 1).expect("positive square");
+    let grid = PageGrid::of_cells(em, 1, 1, 1).expect("positive square");
     let note =
         FootnoteLine::new(0, inline_extent(cell), block_extent(depth)).expect("positive note");
     let needed = i64::from(depth) + (i64::from(depth) + 1) / 2 + 2;
@@ -66,7 +66,7 @@ fn an_empty_column_checks_both_axes_and_the_full_separator_charge() {
 fn three_carried_lines_leave_room_for_a_new_mark_only_after_the_pending_prefix() {
     let count: u8 = kani::any();
     kani::assume(count <= 3);
-    let grid = PageGrid::new(8, 4, 4, 2)
+    let grid = PageGrid::of_cells(8, 4, 4, 2)
         .expect("fixed grid")
         .with_gaps(block_extent(4), inline_extent(8))
         .expect("fixed gaps");

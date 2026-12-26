@@ -209,7 +209,7 @@ fn the_fore_edge_reserves_four_and_five_characters() {
     let b: i32 = kani::any();
     let left: bool = kani::any();
     kani::assume(a > 0 && b > 0);
-    let grid = PageGrid::new(9, 52, 18, 1)
+    let grid = PageGrid::of_cells(9, 52, 18, 1)
         .expect("grid")
         .with_gaps(block_extent(8), inline_extent(0))
         .expect("gap");
