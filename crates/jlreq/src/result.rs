@@ -254,6 +254,19 @@ impl Rect {
     }
 }
 
+#[cfg(test)]
+impl Rect {
+    /// The exact edge and size of both axes as one value, for a comparison.
+    pub(crate) const fn exact(self) -> (i32, i32, i32, i32) {
+        (
+            self.x.raw(),
+            self.y.raw(),
+            self.width.raw(),
+            self.height.raw(),
+        )
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct FlowRect {
     inline_start: Fixed26_6,

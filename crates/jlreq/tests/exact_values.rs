@@ -32,6 +32,19 @@ fn assert_exact(values: &[(i32, f32)]) {
     }
 }
 
+/// How often a source calls an accessor that the common suffix replaces.
+fn old_calls(source: &str) -> usize {
+    ["as_26_6()", "_fixed()", "geometry_26_6()", "amount_f32()"]
+        .iter()
+        .map(|name| source.matches(name).count())
+        .sum()
+}
+
+#[test]
+fn no_source_calls_an_old_accessor() {
+    assert_eq!(old_calls(include_str!("../src/verify.rs")), 0);
+}
+
 #[test]
 fn an_exact_value_is_its_f32_form_times_64() {
     let (layout, flow) = divided_line().expect("the text fits the extent");
