@@ -11138,6 +11138,20 @@ mod tests {
     }
 
     #[test]
+    fn wire_rows_preserve_the_registration_and_placement_of_each_item() {
+        let root = workspace_root().expect("workspace");
+        let tree = Tree::load(&root).expect("tracked sources");
+        let wire = tree
+            .text("crates/jlreq-conformance/src/footnotes.rs")
+            .unwrap();
+        assert!(wire.contains(".get(note.index)"));
+        assert!(wire.contains("a.index == b.index"));
+        assert!(wire.contains("later.item.position()"));
+        assert!(wire.contains("figure_row(pic, image.item.rule)?"));
+        assert!(wire.contains("image.item.position"));
+    }
+
+    #[test]
     fn page_inputs_keep_the_name_of_each_count_and_gap() {
         let layout = "crates/jlreq/src/engine/layout.rs";
         let replay = "crates/jlreq/src/replay.rs";
