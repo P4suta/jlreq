@@ -24,10 +24,11 @@ pub use page_plan::{
 };
 
 pub use grid::{
-    BlockHeading, DividableTable, FootnoteLine, FootnotePlacement, HeadingStart, IllustratedRow,
-    Illustration, IllustrationPosition, LabelPosition, PageCursor, PageElement, PageElementKind,
-    PageGrid, PageLabelPositions, PageLabels, PagePosition, ParallelNoteArea, ParallelNoteEdge,
-    ParallelNoteLine, PlacedElement, SpanningHeading, TableFragment, UnplacedElement,
+    BlockHeading, DividableTable, FootnoteLine, FootnotePlacement, GridCounts, HeadingStart,
+    IllustratedRow, Illustration, IllustrationPosition, LabelPosition, PageCursor, PageElement,
+    PageElementKind, PageGrid, PageLabelPositions, PageLabels, PagePosition, ParallelNoteArea,
+    ParallelNoteEdge, ParallelNoteLine, PlacedElement, SpanningHeading, TableFragment,
+    UnplacedElement,
 };
 
 use alloc::vec;

@@ -37,6 +37,19 @@ const fn invalid_grid() -> InputError {
     )
 }
 
+/// The counts that define a kihon-hanmen in JLReq §2.4.1.
+///
+/// [`PageGrid::new`] refuses a count below one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct GridCounts {
+    /// Characters in a full line.
+    pub characters_per_line: i32,
+    /// Lines in each column.
+    pub lines_per_column: i32,
+    /// Columns on a page.
+    pub columns: i32,
+}
+
 /// A fixed character grid for one page, in the units of the measured text.
 ///
 /// The line gap runs along the block axis and the column gap along the inline axis.
